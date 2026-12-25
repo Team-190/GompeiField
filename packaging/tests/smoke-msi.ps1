@@ -90,9 +90,12 @@ Step "the Python runtime: the packaged hello-field bundle takes over, then goes"
 $python = Join-Path $installDir "python\python.exe"
 $site = Join-Path $installDir "python\Lib\site-packages"
 if (Test-Path (Join-Path $installDir "python\*._pth")) { Fail "python's ._pth file would make it ignore PYTHONPATH" }
+# No bytecode, as when the hub runs it: __pycache__ folders the MSI didn't
+# install would stay behind after the uninstall.
 $env:PYTHONPATH = $site
+$env:PYTHONDONTWRITEBYTECODE = "1"
 & $python -c "import ntcore, websockets, gompeifield"
-Remove-Item Env:PYTHONPATH
+Remove-Item Env:PYTHONPATH, Env:PYTHONDONTWRITEBYTECODE
 if ($LASTEXITCODE -ne 0) { Fail "the packaged Python runtime doesn't import" }
 $bundle = Get-ChildItem (Join-Path $installDir "bundles\hello-field-*-python.gftool") | Select-Object -First 1
 if (-not $bundle) { Fail "no hello-field bundle" }
@@ -142,7 +145,11 @@ if (Get-Service -Name gompeifieldd -ErrorAction SilentlyContinue) { Fail "the se
 if (Get-Process -Name gompeifieldd, hello-field -ErrorAction SilentlyContinue) { Fail "processes left running" }
 foreach ($file in @($cli, $daemon, (Join-Path $installDir "tools\hello-field"), (Join-Path $installDir "python"),
     (Join-Path $installDir "dashboard"))) {
-  if (Test-Path $file) { Fail "$file is still there" }
+  if (Test-Path $file) {
+    Get-ChildItem $file -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 20 |
+      ForEach-Object { Write-Host "  left: $($_.FullName)" }
+    Fail "$file is still there"
+  }
 }
 if (Get-NetFirewallRule -DisplayName "GompeiField hub" -ErrorAction SilentlyContinue) { Fail "the firewall rule is still there" }
 # Data (configs, logs, the certificate) stays in ProgramData, like any service's.
