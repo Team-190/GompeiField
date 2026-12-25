@@ -35,18 +35,8 @@
 #include <unistd.h>
 #endif
 
-// httplib after windows.h, as it expects. MSVC's
-// C4702 (unreachable code) fires inside httplib's Client(scheme_host_port)
-// when exceptions are on: the throw makes the fallback below it dead. It's
-// raised where the inline code is compiled, so SYSTEM includes don't hide it.
-#ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable : 4702)
-#endif
+// httplib after windows.h, as it expects.
 #include <httplib.h>
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
 #ifdef CPPHTTPLIB_OPENSSL_SUPPORT
 #include <openssl/evp.h>
 #include <openssl/ssl.h>

@@ -2,7 +2,10 @@
 # for GompeiField's own targets. Third-party targets are left alone.
 function(gf_target_defaults target)
   if(MSVC)
-    target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+    # /wd4702: MSVC reports unreachable code where inline code is compiled,
+    # so external-header settings don't hide it, and debug builds raise it in
+    # httplib and WPILib headers (a throw ahead of a fallback).
+    target_compile_options(${target} PRIVATE /W4 /wd4702 /permissive- /utf-8 /Zc:__cplusplus)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
     if(GOMPEIFIELD_WERROR)
       target_compile_options(${target} PRIVATE /WX)
