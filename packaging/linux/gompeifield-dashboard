@@ -1,0 +1,3 @@
+#!/bin/sh
+# The GompeiField dashboard (gompeifield-dashboard package).
+exec /usr/lib/gompeifield/dashboard/gompeifield_dashboard "$@"

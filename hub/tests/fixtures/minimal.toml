@@ -1,0 +1,13 @@
+# The smallest valid manifest.
+[tool]
+id = "minimal"
+name = "Minimal"
+version = "1.0.0"
+sdk_version = "1"
+
+[run]
+platforms = ["linux-x86_64"]
+entrypoint.linux-x86_64 = "bin/minimal"
+
+[config]
+schema = "config.schema.json"

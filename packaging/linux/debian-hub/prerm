@@ -1,0 +1,16 @@
+#!/bin/sh
+# gompeifield-hub: stop the hub before its files go. On upgrade, postinst
+# restarts it.
+set -e
+if [ -d /run/systemd/system ] && [ "$1" = "remove" ]; then
+  systemctl stop gompeifieldd.service || true
+  systemctl disable gompeifieldd.service >/dev/null 2>&1 || true
+fi
+# Bytecode Python wrote beside the packaged runtime (the hub turns it off for
+# tools, but anyone running python3 on it as root writes some): not dpkg's
+# files, so remove them, or the directories stay behind. On upgrade too: the
+# new files make it stale.
+if [ -d /usr/lib/gompeifield/python ]; then
+  find /usr/lib/gompeifield/python -depth -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+fi
+exit 0

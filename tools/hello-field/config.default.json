@@ -1,0 +1,4 @@
+{
+  "publish_rate_hz": 10,
+  "fake_pose_radius_m": 2
+}

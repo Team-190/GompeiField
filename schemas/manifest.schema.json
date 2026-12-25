@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Team-190/GompeiField/schemas/manifest.schema.json",
+  "title": "GompeiField tool manifest (gompeifield-tool.toml)",
+  "description": "Contract version 1. See docs/TOOL-SDK.md. TOML manifests are checked against this schema after conversion to JSON.",
+  "type": "object",
+  "required": [
+    "tool",
+    "run",
+    "config"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "tool": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "version",
+        "sdk_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Unique, stable id. Becomes /GompeiField/<id>/ on NT4.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "description": "Semantic version of the tool.",
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+        },
+        "sdk_version": {
+          "description": "Major version of the tool contract this tool targets.",
+          "type": "string",
+          "enum": [
+            "1"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "platforms",
+        "entrypoint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/platform"
+          }
+        },
+        "entrypoint": {
+          "description": "Executable for each platform, relative to the tool's install folder. Keys must match run.platforms exactly.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "linux-x86_64": {
+              "$ref": "#/$defs/relativePath"
+            },
+            "windows-x86_64": {
+              "$ref": "#/$defs/relativePath"
+            }
+          }
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "startup_timeout": {
+          "$ref": "#/$defs/duration",
+          "default": "15s"
+        },
+        "shutdown_timeout": {
+          "$ref": "#/$defs/duration",
+          "default": "5s"
+        },
+        "restart": {
+          "type": "string",
+          "enum": [
+            "on-failure",
+            "always",
+            "never"
+          ],
+          "default": "on-failure"
+        },
+        "runtime": {
+          "description": "native: the entrypoint is an executable. python: the entrypoint is a script the hub runs with its own Python (pyntcore, websockets and the gompeifield SDK installed); a lib/ folder in the tool is added to its import path.",
+          "type": "string",
+          "enum": [
+            "native",
+            "python"
+          ],
+          "default": "native"
+        }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "depends_on": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "hardware": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+:[a-z0-9-]+$"
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "network.lan",
+              "usb",
+              "elevated"
+            ]
+          }
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "schema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/relativePath",
+          "description": "JSON Schema 2020-12 for the tool's config."
+        },
+        "default": {
+          "$ref": "#/$defs/relativePath",
+          "description": "Default config, which must pass the schema."
+        }
+      }
+    },
+    "nt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publishes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ntTopic"
+          }
+        },
+        "subscribes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ntTopic"
+          }
+        }
+      }
+    },
+    "streams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video"
+            ]
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": false
+          },
+          "params": {
+            "type": "object",
+            "description": "JSON Schema fragment for the action's parameters."
+          }
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "panels": {
+          "description": "Dashboard panels, drawn by the dashboard from these widgets (decision D4). Tools ship no UI code.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "widgets"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "widgets": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/widget"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "platform": {
+      "type": "string",
+      "enum": [
+        "linux-x86_64",
+        "windows-x86_64"
+      ]
+    },
+    "duration": {
+      "description": "A duration such as 500ms, 15s or 2m.",
+      "type": "string",
+      "pattern": "^[0-9]+(ms|s|m)$"
+    },
+    "relativePath": {
+      "description": "A forward-slash path inside the tool's folder: not absolute, no '..' segments.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+    },
+    "ntTopic": {
+      "type": "object",
+      "required": [
+        "topic",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "description": "Relative to /GompeiField/<tool-id>/ unless it starts with '/'.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "NT4 type string, or struct:<Name> / struct:<Name>[] for WPILib structs.",
+          "type": "string",
+          "pattern": "^(boolean|double|int|float|string|json|raw|boolean\\[\\]|double\\[\\]|int\\[\\]|float\\[\\]|string\\[\\]|struct:[A-Za-z][A-Za-z0-9_]*(\\[\\])?)$"
+        }
+      }
+    },
+    "widget": {
+      "description": "One widget in a panel. value, boolean, graph and field show one of the tool's nt.publishes topics; action is a button for one of its actions.",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "value",
+            "boolean",
+            "graph",
+            "field",
+            "action"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Defaults to the topic or the action's label."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "description": "As written in nt.publishes."
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "value and graph: shown after the number."
+        },
+        "window_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "default": 30,
+          "description": "graph: seconds of history shown."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 1,
+          "description": "Grid columns the widget spans."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "action"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "action"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "topic"
+                  ]
+                },
+                {
+                  "required": [
+                    "unit"
+                  ]
+                },
+                {
+                  "required": [
+                    "window_s"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "topic"
+            ],
+            "not": {
+              "required": [
+                "action"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "kind": {
+                  "const": "graph"
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "window_s"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "value",
+                    "graph"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "unit"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

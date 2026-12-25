@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=GompeiField Dashboard
+GenericName=Field dashboard
+Comment=Run and watch the tools on a GompeiField hub
+Exec=gompeifield-dashboard
+Icon=gompeifield-dashboard
+Terminal=false
+Categories=Utility;Network;
+StartupWMClass=gompeifield_dashboard

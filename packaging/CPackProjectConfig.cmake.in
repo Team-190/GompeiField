@@ -1,0 +1,28 @@
+# Read by cpack for each generator (CPACK_PROJECT_CONFIG_FILE). For WiX it
+# makes either the hub's MSI or the dashboard's: cpack -G WIX -D GF_PACKAGE=hub|dashboard.
+
+if(CPACK_GENERATOR STREQUAL "WIX")
+  if(NOT DEFINED GF_PACKAGE)
+    set(GF_PACKAGE hub)
+  endif()
+  if(GF_PACKAGE STREQUAL "dashboard")
+    set(CPACK_COMPONENTS_ALL dashboard)
+    set(CPACK_PACKAGE_NAME "GompeiField Dashboard")
+    set(CPACK_PACKAGE_FILE_NAME "gompeifield-dashboard-${CPACK_PACKAGE_VERSION}-win64")
+    set(CPACK_WIX_UPGRADE_GUID "@GF_WIX_DASHBOARD_UPGRADE_GUID@")
+    set(CPACK_PACKAGE_EXECUTABLES gompeifield_dashboard "GompeiField Dashboard")
+    set(CPACK_CREATE_DESKTOP_LINKS gompeifield_dashboard)
+  elseif(GF_PACKAGE STREQUAL "hub")
+    set(CPACK_COMPONENTS_ALL hub)
+    set(CPACK_PACKAGE_NAME "GompeiField Hub")
+    set(CPACK_PACKAGE_FILE_NAME "gompeifield-hub-${CPACK_PACKAGE_VERSION}-win64")
+    set(CPACK_WIX_UPGRADE_GUID "@GF_WIX_HUB_UPGRADE_GUID@")
+    set(CPACK_WIX_PATCH_FILE "@GF_WIX_HUB_PATCH@")
+    set(CPACK_WIX_EXTENSIONS WixToolset.Util.wixext WixToolset.Firewall.wixext)
+    set(CPACK_WIX_CUSTOM_XMLNS
+      "util=http://wixtoolset.org/schemas/v4/wxs/util"
+      "fw=http://wixtoolset.org/schemas/v4/wxs/firewall")
+  else()
+    message(FATAL_ERROR "GF_PACKAGE must be hub or dashboard, not '${GF_PACKAGE}'")
+  endif()
+endif()

@@ -1,0 +1,29 @@
+# The GompeiField hub, installed by the gompeifield-hub package.
+# Settings: /etc/gompeifield/gompeifieldd.toml. Logs: journalctl -u gompeifieldd.
+[Unit]
+Description=GompeiField hub
+Documentation=https://github.com/Team-190/GompeiField
+After=network-online.target avahi-daemon.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=gompeifield
+Group=gompeifield
+ExecStart=/usr/bin/gompeifieldd run --config /etc/gompeifield/gompeifieldd.toml
+# The hub stops its tools itself on SIGTERM; anything left in the unit's
+# cgroup after that (or after a crash) is killed, so tools never outlive it.
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=2
+StateDirectory=gompeifield
+StateDirectoryMode=0755
+UMask=0022
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

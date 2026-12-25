@@ -1,0 +1,26 @@
+# GompeiField hub settings (GompeiField Hub installer). After a change, restart
+# the "GompeiField hub" service (services.msc, or `sc stop gompeifieldd` then
+# `sc start gompeifieldd` from an administrator prompt).
+# Every key is optional; see `gompeifieldd --help` for what each does.
+
+# Paths are relative to this file. Packaged tools first, then your own:
+# install a .gftool bundle with `gompeifield tool install` (kept in
+# data_dir/bundles), or copy a tool's directory (with its
+# gompeifield-tool.toml) into local-tools and restart the service.
+tools_dirs = ["../tools", "${ProgramData}/GompeiField/local-tools"]
+data_dir   = "${ProgramData}/GompeiField"
+
+bind      = "0.0.0.0"
+http_port = 5800
+nt_port   = 5810
+tls       = true
+mdns      = true
+autostart = true
+
+# Tools with run.runtime = "python" run on the Python in this package, with
+# the SDK and its dependencies on its path.
+python      = "../python/python.exe"
+python_path = ["../python/Lib/site-packages"]
+
+# tls_cert = "C:/path/to/hub.pem"
+# tls_key  = "C:/path/to/hub.key"

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "field": {
+    "season": 2026,
+    "name": "190 lab half field",
+    "tag_layout": { "builtin": "2026-rebuilt-welded" }
+  },
+  "teams": [
+    {
+      "number": 190,
+      "name": "Gompei and the H.E.R.D.",
+      "robot_tags": [
+        {
+          "id": 190,
+          "size_m": 0.1651,
+          "tag_to_robot": {
+            "translation": { "x": 0.0, "y": 0.0, "z": -0.55 },
+            "rotation": { "quaternion": { "W": 1.0, "X": 0.0, "Y": 0.0, "Z": 0.0 } }
+          }
+        }
+      ],
+      "network": { "ssid": "GF-190" }
+    }
+  ]
+}

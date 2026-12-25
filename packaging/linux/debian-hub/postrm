@@ -1,0 +1,12 @@
+#!/bin/sh
+# gompeifield-hub: on purge, remove the hub's data (configs, logs,
+# recordings, the certificate, the password) and its local tools. The
+# gompeifield user stays, as Debian policy asks.
+set -e
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+fi
+if [ "$1" = "purge" ]; then
+  rm -rf /var/lib/gompeifield /etc/gompeifield
+fi
+exit 0

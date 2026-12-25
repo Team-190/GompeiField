@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hello-field config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "publish_rate_hz": { "type": "number", "minimum": 1, "maximum": 100, "default": 10 },
+    "fake_pose_radius_m": { "type": "number", "minimum": 0, "maximum": 8, "default": 2 }
+  }
+}

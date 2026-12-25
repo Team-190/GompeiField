@@ -1,0 +1,47 @@
+# Manifest for the C++ and Python SDK unit tests (never installed).
+[tool]
+id          = "sdk-test"
+name        = "SDK test"
+version     = "1.0.0"
+sdk_version = "1"
+
+[run]
+platforms   = ["linux-x86_64", "windows-x86_64"]
+entrypoint.linux-x86_64   = "bin/sdk-test"
+entrypoint.windows-x86_64 = "bin/sdk-test.exe"
+
+[config]
+schema  = "config.schema.json"
+default = "config.default.json"
+
+[[nt.publishes]]
+topic = "counter"
+type  = "int"
+
+[[nt.publishes]]
+topic = "pose"
+type  = "struct:Pose2d"
+
+[[nt.publishes]]
+topic = "poses"
+type  = "struct:Pose3d[]"
+
+[[nt.publishes]]
+topic = "names"
+type  = "string[]"
+
+[[nt.subscribes]]
+topic = "/GompeiField/hub/field/version"
+type  = "int"
+
+[[actions]]
+id = "echo"
+label = "Echo"
+
+[[actions]]
+id = "boom"
+label = "Throws"
+
+[[actions]]
+id = "unhandled"
+label = "No handler"

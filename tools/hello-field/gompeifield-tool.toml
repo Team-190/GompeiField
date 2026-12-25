@@ -1,0 +1,79 @@
+# hello-field: the example tool and main contract-test target, written twice
+# against this one manifest: cpp/main.cpp (C++ SDK) and python/hello_field.py
+# (Python SDK). See docs/TOOL-SDK.md.
+#
+# Not here yet: [[streams]] (needs the live video work, Stage 2). It comes
+# back with that milestone, so the contract tests can check what the tool
+# really serves.
+
+[tool]
+id          = "hello-field"
+name        = "Hello Field"
+version     = "0.1.0"
+sdk_version = "1"
+description = "Publishes a heartbeat counter and a fake robot pose."
+license     = "BSD-3-Clause"
+authors     = ["Team 190"]
+
+[run]
+platforms   = ["linux-x86_64", "windows-x86_64"]
+entrypoint.linux-x86_64   = "bin/hello-field"
+entrypoint.windows-x86_64 = "bin/hello-field.exe"
+args             = []
+startup_timeout  = "15s"
+shutdown_timeout = "5s"
+restart          = "on-failure"
+
+[requires]
+depends_on  = []
+hardware    = []
+permissions = []
+
+[config]
+schema  = "config.schema.json"
+default = "config.default.json"
+
+[[nt.publishes]]
+topic = "counter"
+type  = "int"
+
+[[nt.publishes]]
+topic = "pose"
+type  = "struct:Pose2d"
+
+[[nt.subscribes]]
+topic = "/GompeiField/hub/field/version"
+type  = "int"
+
+[[actions]]
+id      = "reset-counter"
+label   = "Reset counter"
+confirm = false
+params  = {}
+
+# Drawn by the dashboard (decision D4: panels are declarative).
+[[ui.panels]]
+id    = "main"
+label = "Hello"
+
+[[ui.panels.widgets]]
+kind  = "value"
+topic = "counter"
+label = "Counter"
+
+[[ui.panels.widgets]]
+kind     = "graph"
+topic    = "counter"
+label    = "Counter over time"
+window_s = 20
+width    = 2
+
+[[ui.panels.widgets]]
+kind  = "field"
+topic = "pose"
+label = "Fake robot"
+width = 2
+
+[[ui.panels.widgets]]
+kind   = "action"
+action = "reset-counter"

@@ -1,0 +1,35 @@
+Metadata-Version: 2.4
+Name: gompeifield
+Version: 0.1.0
+Summary: Python SDK for GompeiField tools: the tool side of the hub contract (docs/TOOL-SDK.md)
+Author: Team 190
+License-Expression: BSD-3-Clause
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: pyntcore~=2026.2.2.0
+Requires-Dist: websockets<18,>=15
+Provides-Extra: test
+Requires-Dist: pytest<10,>=9; extra == "test"
+
+# gompeifield (Python SDK)
+
+The tool side of the GompeiField hub contract. See `docs/TOOL-SDK.md` in the
+repository for the contract and `tools/hello-field/python/hello_field.py` for
+a complete tool.
+
+```python
+import sys
+from gompeifield import Tool, ActionResult
+from gompeifield.geometry import Pose2d
+
+tool = Tool.from_env()
+counter = tool.nt.publish_int("counter")
+
+@tool.action("reset-counter")
+def reset(params):
+    return ActionResult.success("reset")
+
+sys.exit(tool.run())
+```
+
+`gompeifield.testing.FakeHub` runs a tool without a real hub, for tests.

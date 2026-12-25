@@ -1,0 +1,13 @@
+# Invalid on purpose: windows-x86_64 is listed but has no entrypoint.
+[tool]
+id = "broken-tool"
+name = "Broken"
+version = "0.1.0"
+sdk_version = "1"
+
+[run]
+platforms = ["linux-x86_64", "windows-x86_64"]
+entrypoint.linux-x86_64 = "bin/broken"
+
+[config]
+schema = "config.schema.json"

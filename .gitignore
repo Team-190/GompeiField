@@ -1,0 +1,24 @@
+# Build output (CMake presets put everything under build/)
+/build/
+/out/
+compile_commands.json
+.cache/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# direnv (written by NixHub)
+.envrc
+.direnv/
+
+# Python / Node (later milestones)
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.venv-lint/
+

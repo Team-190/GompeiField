@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Team-190/GompeiField/schemas/field-config.schema.json",
+  "title": "GompeiField shared field config",
+  "description": "One versioned config served to every tool. See docs/ARCHITECTURE.md (Field config).",
+  "type": "object",
+  "required": ["version", "field", "teams"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Increases by one on every change. Published on /GompeiField/hub/field/version.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "field": {
+      "type": "object",
+      "required": ["season", "tag_layout"],
+      "additionalProperties": false,
+      "properties": {
+        "season": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+        "name": { "type": "string" },
+        "tag_layout": {
+          "description": "Either a WPILib built-in layout name, or an inline AprilTagFieldLayout (WPILib JSON format).",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["builtin"],
+              "additionalProperties": false,
+              "properties": { "builtin": { "type": "string", "minLength": 1 } }
+            },
+            {
+              "type": "object",
+              "required": ["inline"],
+              "additionalProperties": false,
+              "properties": { "inline": { "$ref": "#/$defs/aprilTagFieldLayout" } }
+            }
+          ]
+        }
+      }
+    },
+    "teams": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/team" }
+    },
+    "match": {
+      "description": "Optional practice match state (later stage).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phase": { "type": "string", "enum": ["none", "auto", "teleop", "endgame", "ended"] }
+      }
+    }
+  },
+  "$defs": {
+    "teamNumber": { "type": "integer", "minimum": 1, "maximum": 99999 },
+    "team": {
+      "type": "object",
+      "required": ["number"],
+      "additionalProperties": false,
+      "properties": {
+        "number": { "$ref": "#/$defs/teamNumber" },
+        "name": { "type": "string" },
+        "robot_tags": {
+          "description": "Robot-mounted AprilTags for Ground Truth. IDs come from the reserved range (100-399).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "tag_to_robot"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "integer", "minimum": 100, "maximum": 399 },
+              "size_m": { "type": "number", "exclusiveMinimum": 0 },
+              "tag_to_robot": { "$ref": "#/$defs/transform3d" }
+            }
+          }
+        },
+        "network": {
+          "description": "Field Radio settings for this team. Defaults follow the 10.TE.AM.x convention.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ssid": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "vlan": { "type": "integer", "minimum": 1, "maximum": 4094 }
+          }
+        }
+      }
+    },
+    "transform3d": {
+      "type": "object",
+      "required": ["translation", "rotation"],
+      "additionalProperties": false,
+      "properties": {
+        "translation": {
+          "type": "object",
+          "required": ["x", "y", "z"],
+          "additionalProperties": false,
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } }
+        },
+        "rotation": { "$ref": "#/$defs/quaternion" }
+      }
+    },
+    "quaternion": {
+      "type": "object",
+      "required": ["quaternion"],
+      "additionalProperties": false,
+      "properties": {
+        "quaternion": {
+          "type": "object",
+          "required": ["W", "X", "Y", "Z"],
+          "additionalProperties": false,
+          "properties": {
+            "W": { "type": "number" }, "X": { "type": "number" },
+            "Y": { "type": "number" }, "Z": { "type": "number" }
+          }
+        }
+      }
+    },
+    "aprilTagFieldLayout": {
+      "description": "WPILib AprilTagFieldLayout JSON.",
+      "type": "object",
+      "required": ["tags", "field"],
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ID", "pose"],
+            "properties": {
+              "ID": { "type": "integer", "minimum": 0 },
+              "pose": { "$ref": "#/$defs/transform3d" }
+            }
+          }
+        },
+        "field": {
+          "type": "object",
+          "required": ["length", "width"],
+          "properties": {
+            "length": { "type": "number", "exclusiveMinimum": 0 },
+            "width": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+<!-- Added to the hub's MSI (CPACK_WIX_PATCH_FILE): run gompeifieldd.exe as an
+     automatic Windows service with restart on failure, let the control API and
+     NT4 through Windows Firewall, and put bin\ on the system PATH for the
+     gompeifield CLI. Ids follow CPack's naming: CM_CP_<component>.<path>. -->
+<CPackWiXPatch>
+  <CPackWiXFragment Id="CM_CP_hub.bin.gompeifieldd.exe">
+    <ServiceInstall Id="GompeiFieldHubService" Name="gompeifieldd" DisplayName="GompeiField hub"
+                    Description="Runs and supervises GompeiField tools; serves the control API and NT4."
+                    Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem"
+                    Arguments="service --config &quot;[INSTALL_ROOT]etc\gompeifieldd.toml&quot;">
+      <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
+                          ThirdFailureActionType="restart" RestartServiceDelayInSeconds="2"
+                          ResetPeriodInDays="1" />
+    </ServiceInstall>
+    <ServiceControl Id="GompeiFieldHubControl" Name="gompeifieldd" Start="install" Stop="both"
+                    Remove="uninstall" Wait="yes" />
+    <fw:FirewallException Id="GompeiFieldHubFirewall" Name="GompeiField hub"
+                          Program="[#CM_FP_hub.bin.gompeifieldd.exe]" Scope="any" />
+  </CPackWiXFragment>
+  <CPackWiXFragment Id="CM_CP_hub.bin.gompeifield.exe">
+    <Environment Id="GompeiFieldPath" Name="PATH" Value="[INSTALL_ROOT]bin" Permanent="no"
+                 Part="last" Action="set" System="yes" />
+  </CPackWiXFragment>
+</CPackWiXPatch>

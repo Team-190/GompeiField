@@ -1,0 +1,26 @@
+# GompeiField hub settings (gompeifield-hub package). After a change:
+#   sudo systemctl restart gompeifieldd
+# Every key is optional; see `gompeifieldd --help` for what each does.
+
+# Packaged tools first, then your own: install a .gftool bundle with
+# `gompeifield tool install` (kept in data_dir/bundles), or copy a tool's
+# directory (with its gompeifield-tool.toml) into local-tools and restart.
+tools_dirs = ["/usr/lib/gompeifield/tools", "/var/lib/gompeifield/local-tools"]
+data_dir   = "/var/lib/gompeifield"
+
+bind      = "0.0.0.0"
+http_port = 5800
+nt_port   = 5810
+tls       = true
+mdns      = true
+autostart = true
+
+# Tools with run.runtime = "python" run on this Python, with the SDK and its
+# dependencies (from this package) on its path.
+python      = "/usr/bin/python3"
+python_path = ["/usr/lib/gompeifield/python"]
+
+# To use your own certificate instead of the self-signed one made on first
+# start (readable by the gompeifield user):
+# tls_cert = "/etc/gompeifield/hub.pem"
+# tls_key  = "/etc/gompeifield/hub.key"

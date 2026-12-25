@@ -1,0 +1,38 @@
+# Contract tests: every build of hello-field (C++ and, where there's a Python
+# environment, Python) runs under the real gompeifieldd, over HTTPS, and must
+# behave the same: register, publish exactly the manifest's NT topics, follow
+# config, answer its action, and stop cleanly. Labels: contract, integration.
+
+add_executable(gompeifield_contract_tests hello_field_contract_test.cpp)
+target_include_directories(gompeifield_contract_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/hub/tests"
+  "${PROJECT_SOURCE_DIR}/hub/tests/integration")
+target_link_libraries(gompeifield_contract_tests PRIVATE
+  gompeifield::hub_core gompeifield::sdk httplib::httplib wpilib::ntcore GTest::gtest_main)
+if(GOMPEIFIELD_TLS)
+  target_link_libraries(gompeifield_contract_tests PRIVATE gompeifield::hub_tls)
+endif()
+target_compile_definitions(gompeifield_contract_tests PRIVATE
+  GF_GOMPEIFIELDD="$<TARGET_FILE:gompeifieldd>"
+  GF_TEST_TOOL="$<TARGET_FILE:gf_test_tool>"
+  GF_HELLO_FIELD_CPP="${CMAKE_BINARY_DIR}/tools/cpp/hello-field")
+add_dependencies(gompeifield_contract_tests gompeifieldd gf_test_tool hello_field_cpp)
+if(GF_PYTHON_FOUND)
+  # Run by the hub's Python runtime, as an installed hub runs it.
+  target_compile_definitions(gompeifield_contract_tests PRIVATE
+    GF_HELLO_FIELD_PYTHON="${CMAKE_BINARY_DIR}/tools/python/hello-field"
+    GF_PYTHON_EXE="${GF_PYTHON_EXECUTABLE}"
+    GF_PYTHON_SDK_SRC="${GF_PYTHON_SDK_SRC}"
+    GF_HELLO_FIELD_PYTHON_BUNDLE="${GF_HELLO_FIELD_PYTHON_BUNDLE}")
+  add_dependencies(gompeifield_contract_tests hello_field_python_bundle)
+  add_dependencies(gompeifield_contract_tests hello_field_python)
+endif()
+gf_target_defaults(gompeifield_contract_tests)
+gf_copy_runtime_libs(gompeifield_contract_tests)
+if(NOT MSVC)
+  target_compile_options(gompeifield_contract_tests PRIVATE -Wno-missing-field-initializers)
+endif()
+include(GoogleTest)
+gtest_discover_tests(gompeifield_contract_tests
+  DISCOVERY_MODE PRE_TEST
+  PROPERTIES LABELS "contract;integration" TIMEOUT 180)

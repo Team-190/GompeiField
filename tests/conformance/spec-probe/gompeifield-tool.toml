@@ -1,0 +1,40 @@
+# spec-probe: the conformance tests' tool (../spec_probe.py). The tests copy
+# this directory and add bin/spec-probe, a launcher for the Python script.
+
+[tool]
+id          = "spec-probe"
+name        = "Spec probe"
+version     = "0.1.0"
+sdk_version = "1"
+description = "Speaks the tool channel straight from api/openapi.yaml and records what the hub sends."
+license     = "BSD-3-Clause"
+authors     = ["Team 190"]
+
+[run]
+platforms   = ["linux-x86_64"]
+entrypoint.linux-x86_64 = "bin/spec-probe"
+startup_timeout  = "15s"
+shutdown_timeout = "5s"
+restart          = "on-failure"
+
+[config]
+schema  = "config.schema.json"
+default = "config.default.json"
+
+[[actions]]
+id      = "probe"
+label   = "Probe"
+params  = { type = "object", required = ["n"], properties = { n = { type = "integer", minimum = 0 } }, additionalProperties = false }
+
+[[actions]]
+id      = "send"
+label   = "Send a raw message"
+params  = { type = "object", required = ["message"], properties = { message = { type = "object" } } }
+
+[[actions]]
+id      = "hang"
+label   = "Never answer"
+
+[[actions]]
+id      = "bad-result"
+label   = "Answer without ok"

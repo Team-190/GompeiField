@@ -1,0 +1,5 @@
+# The conformance tests' own dependencies, on top of the Python SDK's
+# (scripts/setup-python.sh installs both). Keep in step with versions.json
+# (python_deps); test_checker.py checks that they are.
+jsonschema~=4.26
+pyyaml~=6.0

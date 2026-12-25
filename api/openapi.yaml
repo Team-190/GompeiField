@@ -1,0 +1,838 @@
+openapi: 3.1.0
+info:
+  title: GompeiField hub control API
+  version: 1.0.0-draft
+  summary: Control plane between gompeifieldd, its tools and the dashboard.
+  description: |
+    Contract for the hub's control API (decision D2: HTTP/JSON + one WebSocket
+    per client). Data goes over NT4; media goes over side channels the tools
+    advertise. This API is only for control. See docs/ARCHITECTURE.md.
+
+    Auth (decision D5): reads are open by default. Writes need either a dashboard
+    session (from POST /api/v1/session with the field password) or a tool's
+    per-launch token (GOMPEIFIELD_TOKEN). An install can make reads need auth too.
+
+    Errors are RFC 9457 problem+json.
+  license:
+    name: BSD-3-Clause
+    identifier: BSD-3-Clause
+servers:
+  - url: https://{host}:{port}
+    description: HTTPS with the hub's self-signed certificate (pin its fingerprint from GET /api/v1/hub, `gompeifieldd tls-fingerprint`, or the hub log). Hubs started with --no-tls serve plain http.
+    variables:
+      host: { default: 127.0.0.1 }
+      port: { default: "5800" }
+tags:
+  - name: hub
+  - name: session
+  - name: tools
+  - name: field
+  - name: recording
+  - name: events
+security: []
+paths:
+  /api/v1/hub:
+    get:
+      tags: [hub]
+      operationId: getHub
+      summary: Hub version, field config summary and time sync status
+      responses:
+        "200":
+          description: Hub info
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HubInfo" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/session:
+    get:
+      tags: [session]
+      operationId: getSession
+      summary: Whether this client's session cookie is good, and whether the hub has a field password
+      responses:
+        "200":
+          description: Session state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authenticated, password_set]
+                properties:
+                  authenticated: { type: boolean }
+                  password_set:
+                    type: boolean
+                    description: False until someone runs `gompeifieldd set-password`; nobody can log in before that.
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [session]
+      operationId: createSession
+      summary: Log in to the dashboard with the field password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string, minLength: 1 }
+      responses:
+        "204":
+          description: Logged in. Sets the session cookie.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: "gf_session=<opaque>; HttpOnly; SameSite=Strict; Path=/; Secure (no Secure on a --no-tls hub)"
+        "401": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [session]
+      operationId: deleteSession
+      summary: Log out
+      security:
+        - fieldSession: []
+      responses:
+        "204": { description: Logged out }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools:
+    get:
+      tags: [tools]
+      operationId: listTools
+      summary: All installed tools, with their state
+      responses:
+        "200":
+          description: Tool list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ToolSummary" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [tools]
+      operationId: installTool
+      summary: Install or upgrade a tool from a .gftool bundle
+      description: |
+        The body is the bundle itself: a zip with gompeifield-tool.toml at the
+        top (docs/TOOL-SDK.md, Bundles). The hub checks it before changing
+        anything: safe entry names, the manifest, an entrypoint for every
+        platform it lists, that it runs on this hub's platform, and its config
+        files.
+
+        A new tool is installed and started. For a tool already here, the
+        running version is stopped first; the new one takes its place and
+        starts if the old one was meant to be running. An installed bundle
+        overrides a copy of the same tool in a tools dir. After an upgrade the
+        new version is on probation: if it crashes, exits with code 78 or never
+        registers before it has stayed up for the hub's probation time, the
+        hub rolls it back itself (ToolDetail.last_rollback says why). The hub
+        keeps the current and the previous version of each bundle.
+
+        The answer comes once the bundle is checked and in place. Follow the
+        tool's state (GET /api/v1/tools/{id}, or tool.state events) for the
+        rest.
+      security:
+        - fieldSession: []
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+          application/zip:
+            schema: { type: string, format: binary }
+      responses:
+        "202":
+          description: Installed; the tool is starting or being upgraded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallResult" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422":
+          description: The bundle can't be installed; each error's path names the entry or manifest field
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+    get:
+      tags: [tools]
+      operationId: getTool
+      summary: One tool, with its manifest, state and endpoints
+      responses:
+        "200":
+          description: Tool detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolDetail" }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [tools]
+      operationId: removeTool
+      summary: Remove an installed bundle
+      description: |
+        Only bundles can be removed this way; a tool in a tools dir is removed
+        from there. If a tools dir has a copy of the same tool, that copy
+        takes over (202). Otherwise the tool is stopped and removed (204), and
+        a tool.removed event follows. Its config, logs and data are kept.
+      security:
+        - fieldSession: []
+      responses:
+        "202":
+          description: The tools-dir copy is taking over
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolSummary" }
+        "204": { description: Being stopped and removed }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/rollback:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+    post:
+      tags: [tools]
+      operationId: rollbackTool
+      summary: Go back to the previous version of an installed bundle
+      description: |
+        Swaps the current and previous versions, so a second rollback goes
+        forward again. For the first bundle installed over a tools-dir copy,
+        goes back to that copy and removes the bundle. A config the upgrade set
+        aside comes back if the earlier version accepts it. 409 when the tool
+        isn't a bundle, there's nothing earlier, or another change is under
+        way.
+      security:
+        - fieldSession: []
+      responses:
+        "202":
+          description: Rolling back
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolSummary" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/config/schema:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+    get:
+      tags: [tools]
+      operationId: getToolConfigSchema
+      summary: The tool's config JSON Schema, as installed (the dashboard builds its form from it)
+      responses:
+        "200":
+          description: A JSON Schema 2020-12 document
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/config:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+    get:
+      tags: [tools]
+      operationId: getToolConfig
+      summary: Current validated config
+      responses:
+        "200":
+          description: Config and its version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionedConfig" }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [tools]
+      operationId: putToolConfig
+      summary: Replace the config. Validated against the tool's JSON Schema before the tool sees it.
+      security:
+        - fieldSession: []
+      parameters:
+        - name: If-Match
+          in: header
+          required: false
+          description: Config version the change is based on. A stale version gets 412.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: The tool's config, which must pass the tool's config schema.
+      responses:
+        "200":
+          description: Accepted. Returns the new version.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionedConfig" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "422":
+          description: Config failed schema validation
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/{lifecycle}:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+      - name: lifecycle
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [start, stop, restart, enable, disable]
+    post:
+      tags: [tools]
+      operationId: toolLifecycle
+      summary: Start, stop, restart, enable or disable a tool
+      security:
+        - fieldSession: []
+      responses:
+        "202":
+          description: Accepted. The state change arrives as a tool.state event.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolSummary" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/actions/{action}:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+      - name: action
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Slug" }
+    post:
+      tags: [tools]
+      operationId: callToolAction
+      summary: Call an action the tool declared in its manifest
+      security:
+        - fieldSession: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Action parameters, checked against the action's params schema.
+      responses:
+        "200":
+          description: The tool's result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionResult" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409":
+          description: Tool isn't running
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422":
+          description: Parameters failed validation
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        "504":
+          description: Tool didn't answer in time
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/tools/{id}/logs:
+    parameters:
+      - $ref: "#/components/parameters/ToolId"
+    get:
+      tags: [tools]
+      operationId: getToolLogs
+      summary: Log lines from the hub's log store
+      parameters:
+        - name: since
+          in: query
+          description: Only lines after this time (RFC 3339)
+          schema: { type: string, format: date-time }
+        - name: level
+          in: query
+          schema: { $ref: "#/components/schemas/LogLevel" }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10000, default: 500 }
+      responses:
+        "200":
+          description: Log lines, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LogLine" }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/field/schema:
+    get:
+      tags: [field]
+      operationId: getFieldSchema
+      summary: The field config's JSON Schema (schemas/field-config.schema.json, as built into the hub)
+      responses:
+        "200":
+          description: A JSON Schema 2020-12 document
+          content:
+            application/json:
+              schema: { type: object }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/field:
+    get:
+      tags: [field]
+      operationId: getField
+      summary: Shared field config
+      responses:
+        "200":
+          description: Field config (schemas/field-config.schema.json)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldConfig" }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [field]
+      operationId: putField
+      summary: Replace the field config. Its version must be the current version + 1.
+      security:
+        - fieldSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FieldConfig" }
+      responses:
+        "200":
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldConfig" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422":
+          description: Field config failed schema validation
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ValidationProblem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/recording:
+    get:
+      tags: [recording]
+      operationId: getRecording
+      summary: Whether the hub is recording NT4 to a WPILOG file
+      responses:
+        "200":
+          description: Recording status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecordingStatus" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/recording/start:
+    post:
+      tags: [recording]
+      operationId: startRecording
+      summary: Record every topic under /GompeiField/ to <data-dir>/recordings/*.wpilog
+      security:
+        - fieldSession: []
+      responses:
+        "200":
+          description: Recording started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecordingStatus" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/recording/stop:
+    post:
+      tags: [recording]
+      operationId: stopRecording
+      summary: Stop recording and close the file
+      security:
+        - fieldSession: []
+      responses:
+        "200":
+          description: Recording stopped. file names the file that was closed, if any.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecordingStatus" }
+        "401": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /api/v1/ws:
+    get:
+      tags: [events]
+      operationId: openWebSocket
+      summary: WebSocket for events (all clients) and the tool control channel (tools)
+      description: |
+        Upgrade to a WebSocket. Text frames carry one JSON message each, typed by
+        their `type` field (see the WsClientMessage and WsServerMessage schemas).
+        Dashboard clients only receive events. A tool authenticates with its
+        launch token (Authorization: Bearer) and then must send `register`
+        first, followed by `heartbeat` messages at the hub's interval.
+      security:
+        - {}
+        - toolToken: []
+      parameters:
+        - name: Upgrade
+          in: header
+          required: true
+          schema: { type: string, const: websocket }
+      responses:
+        "101":
+          description: Switching protocols
+        "401": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+components:
+  securitySchemes:
+    fieldSession:
+      type: apiKey
+      in: cookie
+      name: gf_session
+      description: Dashboard session from POST /api/v1/session (field password).
+    toolToken:
+      type: http
+      scheme: bearer
+      description: Per-launch tool token from GOMPEIFIELD_TOKEN.
+
+  parameters:
+    ToolId:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Slug" }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Slug:
+      type: string
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+    ToolState:
+      type: string
+      description: Supervisor states (docs/ARCHITECTURE.md, Supervisor).
+      enum: [stopped, starting, registering, running, degraded, stopping, crashed, config-error, disabled]
+
+    LogLevel:
+      type: string
+      enum: [debug, info, warn, error]
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference, default: about:blank }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+
+    ValidationProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path: { type: string, description: JSON Pointer into the submitted document }
+                  message: { type: string }
+
+    HubInfo:
+      type: object
+      required: [version, sdk_versions, nt4_port, field_version, time_sync, tls, max_bundle_bytes]
+      properties:
+        version: { type: string }
+        sdk_versions:
+          type: array
+          description: Tool contract major versions this hub supports
+          items: { type: string }
+        nt4_port: { type: integer, default: 5810 }
+        field_version: { type: integer }
+        time_sync:
+          type: object
+          required: [source, estimated_error_ms]
+          properties:
+            source: { type: string, enum: [chrony, ptp, w32time, none] }
+            estimated_error_ms:
+              type: [number, "null"]
+              minimum: 0
+              description: Null until the hub measures it (Stage 2, Ground Truth).
+        tls:
+          type: object
+          required: [enabled, fingerprint_sha256]
+          properties:
+            enabled: { type: boolean }
+            fingerprint_sha256:
+              type: [string, "null"]
+              pattern: "^([0-9A-F]{2}:){31}[0-9A-F]{2}$"
+              description: SHA-256 of the certificate (DER), as browsers show it. Null without TLS.
+        max_bundle_bytes: { type: integer, minimum: 1, description: Largest .gftool that POST /api/v1/tools takes }
+
+    ToolSummary:
+      type: object
+      required: [id, name, version, state, source]
+      properties:
+        id: { $ref: "#/components/schemas/Slug" }
+        name: { type: string }
+        version: { type: string }
+        state: { $ref: "#/components/schemas/ToolState" }
+        reason:
+          type: string
+          description: Why the tool is degraded, crashed, config-error or disabled
+        restarts_in_window: { type: integer, minimum: 0 }
+        source:
+          type: string
+          enum: [bundle, folder]
+          description: An installed .gftool bundle, or a folder in one of the hub's tools dirs
+
+    ToolDetail:
+      allOf:
+        - $ref: "#/components/schemas/ToolSummary"
+        - type: object
+          required: [manifest]
+          properties:
+            manifest:
+              type: object
+              description: The validated manifest, as JSON (schemas/manifest.schema.json)
+            pid: { type: [integer, "null"] }
+            dir: { type: string, description: The folder the tool runs from }
+            previous_version:
+              type: [string, "null"]
+              description: The version a rollback goes back to (bundles only)
+            last_rollback:
+              description: The last rollback since the hub started; null if none
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Rollback"
+            upgrading:
+              type: boolean
+              description: An install, rollback or removal is waiting for the running version to stop
+            on_probation:
+              type: boolean
+              description: |
+                Just upgraded: the hub rolls it back if it fails before it has
+                stayed up for the probation time
+            streams:
+              type: array
+              items: { type: string, description: NT4 topic of each advertised stream }
+
+    InstallResult:
+      type: object
+      required: [version, replaces, tool]
+      properties:
+        version: { type: string, description: The bundle's version }
+        replaces: { type: [string, "null"], description: The version it replaces; null for a new tool }
+        tool: { $ref: "#/components/schemas/ToolSummary" }
+
+    Rollback:
+      type: object
+      required: [from, to, reason, automatic, time]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        reason: { type: string }
+        automatic: { type: boolean, description: True when the hub rolled back a failed upgrade itself }
+        time: { type: string, format: date-time }
+
+    VersionedConfig:
+      type: object
+      required: [version, config]
+      properties:
+        version: { type: integer, minimum: 1 }
+        config: { type: object }
+
+    ActionResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+        data: { type: object }
+
+    LogLine:
+      type: object
+      required: [time, level, message]
+      properties:
+        time: { type: string, format: date-time }
+        level: { $ref: "#/components/schemas/LogLevel" }
+        message: { type: string }
+        fields: { type: object }
+        stream:
+          type: string
+          enum: [sdk, stdout, stderr, hub]
+          description: Where the line came from. stdout lines are info, stderr lines warn; hub lines are the hub's notes about the tool (started, exited, ...).
+
+    FieldConfig:
+      description: See schemas/field-config.schema.json (the source of truth).
+      type: object
+      required: [version, field, teams]
+      properties:
+        version: { type: integer, minimum: 1 }
+        field: { type: object }
+        teams: { type: array, items: { type: object } }
+        match: { type: object }
+
+    RecordingStatus:
+      type: object
+      required: [active, file]
+      properties:
+        active: { type: boolean }
+        file: { type: [string, "null"], description: File name in <data-dir>/recordings }
+
+    HeartbeatStatus:
+      type: string
+      enum: [ok, degraded, error]
+
+    # WebSocket messages, tool/client to hub.
+    WsClientMessage:
+      oneOf:
+        - $ref: "#/components/schemas/WsRegister"
+        - $ref: "#/components/schemas/WsHeartbeat"
+        - $ref: "#/components/schemas/WsLog"
+        - $ref: "#/components/schemas/WsActionResult"
+      discriminator:
+        propertyName: type
+        mapping:
+          register: "#/components/schemas/WsRegister"
+          heartbeat: "#/components/schemas/WsHeartbeat"
+          log: "#/components/schemas/WsLog"
+          action.result: "#/components/schemas/WsActionResult"
+
+    WsRegister:
+      type: object
+      required: [type, tool_id, manifest_sha256, pid, sdk_version]
+      properties:
+        type: { const: register }
+        tool_id: { $ref: "#/components/schemas/Slug" }
+        manifest_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        pid: { type: integer }
+        sdk_version: { type: string }
+        streams:
+          type: array
+          items: { type: string }
+
+    WsHeartbeat:
+      type: object
+      required: [type, status]
+      properties:
+        type: { const: heartbeat }
+        status: { $ref: "#/components/schemas/HeartbeatStatus" }
+        reason: { type: string }
+
+    WsLog:
+      type: object
+      required: [type, level, message]
+      properties:
+        type: { const: log }
+        level: { $ref: "#/components/schemas/LogLevel" }
+        message: { type: string }
+        fields: { type: object }
+
+    WsActionResult:
+      type: object
+      required: [type, call_id, result]
+      properties:
+        type: { const: action.result }
+        call_id: { type: string }
+        result: { $ref: "#/components/schemas/ActionResult" }
+
+    # WebSocket messages, hub to tool/client.
+    WsServerMessage:
+      oneOf:
+        - $ref: "#/components/schemas/WsRegistered"
+        - $ref: "#/components/schemas/WsConfigure"
+        - $ref: "#/components/schemas/WsActionCall"
+        - $ref: "#/components/schemas/WsShutdown"
+        - $ref: "#/components/schemas/WsEvent"
+      discriminator:
+        propertyName: type
+        mapping:
+          registered: "#/components/schemas/WsRegistered"
+          configure: "#/components/schemas/WsConfigure"
+          action.call: "#/components/schemas/WsActionCall"
+          shutdown: "#/components/schemas/WsShutdown"
+          event: "#/components/schemas/WsEvent"
+
+    WsRegistered:
+      type: object
+      required: [type, heartbeat_interval_ms]
+      properties:
+        type: { const: registered }
+        heartbeat_interval_ms: { type: integer, minimum: 100 }
+
+    WsConfigure:
+      type: object
+      required: [type, config, field]
+      properties:
+        type: { const: configure }
+        config: { $ref: "#/components/schemas/VersionedConfig" }
+        field: { $ref: "#/components/schemas/FieldConfig" }
+
+    WsActionCall:
+      type: object
+      required: [type, call_id, action]
+      properties:
+        type: { const: action.call }
+        call_id: { type: string }
+        action: { $ref: "#/components/schemas/Slug" }
+        params: { type: object }
+
+    WsShutdown:
+      type: object
+      required: [type, deadline_ms]
+      properties:
+        type: { const: shutdown }
+        deadline_ms: { type: integer, minimum: 0, description: Time left before the hub ends the process }
+
+    WsEvent:
+      type: object
+      required: [type, event]
+      properties:
+        type: { const: event }
+        event:
+          type: string
+          enum: [tool.state, tool.log, tool.removed, config.changed, field.changed, hub.status]
+        tool_id: { $ref: "#/components/schemas/Slug" }
+        data: { type: object }

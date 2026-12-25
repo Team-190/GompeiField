@@ -1,0 +1,5 @@
+pyntcore~=2026.2.2.0
+websockets<18,>=15
+
+[test]
+pytest<10,>=9

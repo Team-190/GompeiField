@@ -1,0 +1,26 @@
+name: gompeifield_dashboard
+description: "GompeiField field dashboard: a Flutter desktop app (decision D4)"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  crypto: ^3.0.7          # SHA-256 fingerprint of the hub's certificate
+  multicast_dns: ^0.3.3   # finding hubs (_gompeifield._tcp)
+  file_selector: ^1.1.0   # picking a .gftool bundle to install
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

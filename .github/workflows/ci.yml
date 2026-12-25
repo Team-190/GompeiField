@@ -1,0 +1,285 @@
+# GompeiField CI (docs/TESTING-AND-CI.md): lint, then build and test on
+# Ubuntu 26.04 and Windows. ctest runs everything: unit tests, both SDKs (the
+# Python one needs .venv/, made by scripts/setup-python), the hub integration
+# tests, the hello-field contract tests, and the OpenAPI conformance tests
+# (Linux; tests/conformance). The dashboard (a Flutter app,
+# decision D4) has its own jobs, so the C++ matrix doesn't need Flutter.
+# Packaging: the .deb and MSI packages are built, then installed, exercised
+# and removed by the smoke tests in packaging/tests/.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain and lint tools (versions.json)
+        run: scripts/setup-ubuntu.sh --lint
+      - name: clang-format
+        run: |
+          find common hub sdk tests tools \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
+      - name: Markdown links
+        run: scripts/check-links.sh
+      - name: JSON Schemas are valid 2020-12 schemas
+        run: |
+          check-jsonschema --check-metaschema schemas/*.schema.json tools/*/config.schema.json
+      - name: Tool manifests, configs and examples match their schemas
+        run: |
+          check-jsonschema --schemafile schemas/manifest.schema.json tools/*/gompeifield-tool.toml
+          check-jsonschema --schemafile schemas/field-config.schema.json schemas/examples/field-config.example.json
+          for tool in tools/*/; do
+            if [ -f "$tool/config.default.json" ]; then
+              check-jsonschema --schemafile "$tool/config.schema.json" "$tool/config.default.json"
+            fi
+          done
+      - name: OpenAPI spec
+        run: openapi-spec-validator api/openapi.yaml
+      - name: Workflows
+        run: actionlint
+
+  linux:
+    name: linux (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+      # LeakSanitizer needs ptrace inside the container.
+      options: --cap-add=SYS_PTRACE
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [linux-debug, linux-release, linux-asan]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain (versions.json)
+        run: scripts/setup-ubuntu.sh
+      - name: Python SDK environment
+        run: scripts/setup-python.sh
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DGOMPEIFIELD_PYTHON=ON -DGOMPEIFIELD_DASHBOARD=OFF
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  # The dashboard on Linux: format, analyze, unit and widget tests, a release
+  # build, and the end-to-end test against a real hub (built here) under Xvfb.
+  dashboard-linux:
+    name: dashboard (linux)
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain (versions.json)
+        run: scripts/setup-ubuntu.sh --dashboard
+      - name: Flutter version (versions.json)
+        id: flutter
+        run: echo "version=$(jq -r .toolchain.flutter versions.json)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Flutter matches versions.json
+        working-directory: dashboard
+        run: |
+          git config --global --add safe.directory '*'
+          flutter --version
+          grep -q "flutter: ${{ steps.flutter.outputs.version }}" pubspec.yaml
+          flutter pub get --enforce-lockfile
+      - name: Format and analyze
+        working-directory: dashboard
+        run: |
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze --fatal-infos
+      - name: Build (release)
+        working-directory: dashboard
+        run: flutter build linux --release
+      - name: Build the hub and hello-field
+        run: |
+          cmake --preset linux-debug -DGOMPEIFIELD_PYTHON=OFF -DGOMPEIFIELD_DASHBOARD=ON
+          cmake --build --preset linux-debug --target gompeifieldd hello_field_cpp
+      - name: Test (unit, widget, end-to-end)
+        run: ctest --preset linux-debug -L dashboard
+
+  dashboard-windows:
+    name: dashboard (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Flutter version (versions.json)
+        id: flutter
+        shell: pwsh
+        run: "\"version=$((Get-Content versions.json -Raw | ConvertFrom-Json).toolchain.flutter)\" >> $env:GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Unit and widget tests
+        working-directory: dashboard
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter test
+      - name: Build (release)
+        working-directory: dashboard
+        run: flutter build windows --release
+
+  windows:
+    name: windows (${{ matrix.preset }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [windows-msvc-debug, windows-msvc-release]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Check toolchain (versions.json)
+        shell: pwsh
+        run: ./scripts/setup-windows.ps1
+      - name: Python version (versions.json)
+        id: python
+        shell: pwsh
+        run: "\"version=$((Get-Content versions.json -Raw | ConvertFrom-Json).toolchain.python)\" >> $env:GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+      - name: Python SDK environment
+        shell: pwsh
+        run: ./scripts/setup-python.ps1 -Python python
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DGOMPEIFIELD_PYTHON=ON -DGOMPEIFIELD_DASHBOARD=OFF
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  # The .deb packages, built on Ubuntu 26.04 (packaging/CMakeLists.txt).
+  package-linux:
+    name: package (linux)
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain (versions.json)
+        run: scripts/setup-ubuntu.sh --dashboard --package
+      # Builds the Python hello-field bundle and fetches the Python tool
+      # runtime's wheels (packaging/python-runtime.cmake).
+      - name: Python SDK environment
+        run: scripts/setup-python.sh
+      - name: Flutter version (versions.json)
+        id: flutter
+        run: echo "version=$(jq -r .toolchain.flutter versions.json)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Build
+        run: |
+          git config --global --add safe.directory '*'
+          cmake --preset linux-package
+          cmake --build --preset linux-package
+      - name: Package
+        run: cpack --preset linux-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-linux
+          path: build/linux-package/*.deb
+          if-no-files-found: error
+
+  # Installs both packages in a clean Ubuntu 26.04 container with systemd as
+  # PID 1, checks the service, the CLI and the dashboard, then purges them.
+  smoke-linux:
+    name: package smoke (linux)
+    needs: package-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-linux
+          path: packages
+      - name: Install, test, purge
+        run: packaging/tests/smoke-deb-docker.sh packages/gompeifield-hub_*.deb packages/gompeifield-dashboard_*.deb
+
+  # The MSIs (WiX v4 through CPack), one for the hub and one for the dashboard.
+  package-windows:
+    name: package (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install toolchain and WiX (versions.json)
+        shell: pwsh
+        run: ./scripts/setup-windows.ps1 -Package
+      - name: Python version (versions.json)
+        id: python
+        shell: pwsh
+        run: "\"version=$((Get-Content versions.json -Raw | ConvertFrom-Json).toolchain.python)\" >> $env:GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+      - name: Python SDK environment
+        shell: pwsh
+        run: ./scripts/setup-python.ps1 -Python python
+      - name: Flutter version (versions.json)
+        id: flutter
+        shell: pwsh
+        run: "\"version=$((Get-Content versions.json -Raw | ConvertFrom-Json).toolchain.flutter)\" >> $env:GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Build
+        run: |
+          cmake --preset windows-msvc-package
+          cmake --build --preset windows-msvc-package
+      - name: Package
+        run: |
+          cpack --preset windows-hub
+          cpack --preset windows-dashboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-windows
+          path: build/windows-msvc-package/*.msi
+          if-no-files-found: error
+
+  # Installs both MSIs on a fresh runner, checks the service, the CLI and the
+  # dashboard, then uninstalls them.
+  smoke-windows:
+    name: package smoke (windows)
+    needs: package-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-windows
+          path: packages
+      - name: Install, test, uninstall
+        shell: pwsh
+        run: |
+          ./packaging/tests/smoke-msi.ps1 `
+            -HubMsi (Get-Item packages/gompeifield-hub-*.msi).FullName `
+            -DashboardMsi (Get-Item packages/gompeifield-dashboard-*.msi).FullName

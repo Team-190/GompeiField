@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "spec-probe config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "level": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "shutdown_delay_ms": { "type": "integer", "minimum": 0, "maximum": 4000 }
+  }
+}

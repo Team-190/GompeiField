@@ -1,0 +1,91 @@
+{
+  "$comment": "Single source of truth for toolchain and dependency versions. Read by cmake/Versions.cmake, scripts/setup-*.{sh,ps1}, CI, and the external NixHub dev shell. Change versions here, nowhere else.",
+  "toolchain": {
+    "cmake_min": "3.28",
+    "cxx_standard": 20,
+    "gcc_min": "13",
+    "msvc_min": "19.38",
+    "ninja_min": "1.11",
+    "openssl_min": "3.0",
+    "flutter": "3.50.3",
+    "python": "3.12"
+  },
+  "cpp_deps": {
+    "googletest": {
+      "version": "1.18.0",
+      "url": "https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz",
+      "sha256": "6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5"
+    },
+    "tomlplusplus": {
+      "version": "3.5.2",
+      "url": "https://github.com/marzer/tomlplusplus/archive/refs/tags/v3.5.2.tar.gz",
+      "sha256": "d1fda591467cdf06f61ccf977cafca726c23a383445cbf3c41c1ba2457d6af17"
+    },
+    "miniz": {
+      "version": "3.1.2",
+      "url": "https://github.com/richgel999/miniz/archive/refs/tags/3.1.2.tar.gz",
+      "sha256": "98468f8924934b723276680f85238b6c78bf1f8b49b4459cc9b7214a20e2e9fb"
+    },
+    "httplib": {
+      "version": "0.72.0",
+      "url": "https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.72.0.tar.gz",
+      "sha256": "9de44ef21c61ed0ab09d2f3d3ee31fb3d51b7c2926c6da4623f409df8ba2f510"
+    },
+    "jsoncons": {
+      "version": "1.10.0",
+      "url": "https://github.com/danielaparker/jsoncons/archive/refs/tags/v1.10.0.tar.gz",
+      "sha256": "c829350a2eece662beb378143e2ab1c1cbb07d703687bf168626665a8a7d8bc1"
+    }
+  },
+  "wpilib": {
+    "$comment": "Prebuilt C++ shared libraries from WPILib's Maven (ntcore for the NT4 server; wpinet for mDNS; wpiutil for DataLog). Fetched by cmake/WPILib.cmake. sha256 keys are <component>-<classifier>.",
+    "version": "2026.2.2",
+    "base_maven_url": "https://frcmaven.wpi.edu/artifactory/release/edu/wpi/first",
+    "components": [
+      "wpiutil",
+      "wpinet",
+      "ntcore"
+    ],
+    "sha256": {
+      "wpiutil-headers": "2abf48fdc23b5db29b6a0a9ef0e13595385461f7b597a46510491c759a23c5a7",
+      "wpiutil-linuxx86-64": "b417aafd2e8da1a8da78c45055831cf63d324c537d14497f9875c393129817e3",
+      "wpiutil-windowsx86-64": "80e05f7b87634bb850da83f47428352c894c533a2a6b6f3979ca4dabcf176554",
+      "wpiutil-windowsx86-64debug": "2ef7d990cd10716f9b9493f36beb705662968aee5a7ccf9f84269a6e0c98797a",
+      "wpinet-headers": "3997b1ad6536e0b6d877b98683ee0f9f9fdfc04af6a1a14799aa6524c485a67e",
+      "wpinet-linuxx86-64": "e300c608d1cd5f7ab3292ddfec691155e3d2be3930b4657f3bf83f3dfe87625c",
+      "wpinet-windowsx86-64": "f5761a7d642c5a21a566dc7eddb76f05774a90aa40fd846c9a630f61e33bf9e1",
+      "wpinet-windowsx86-64debug": "3331cca4caab33c82c2d2e3af673ed565fb3e69a1062790935ced47fad1a8ff2",
+      "ntcore-headers": "dd84eebfe0c0b66fa972bb375f15ba9b46b5986c2f6ce8f34d77171928a220b7",
+      "ntcore-linuxx86-64": "2cf4d446b56a69ccf1961f4f302d41a6c50258d13c8d9dc28bc10a3365517e3f",
+      "ntcore-windowsx86-64": "6c4418f0b4663d079f11c4841801e7d99d30023730e68d1a1f2f6f66dceeec4b",
+      "ntcore-windowsx86-64debug": "f75502cc82030c8ad2f6402cf001c559a2986599d16f48a9b085c8225f0eb41a"
+    }
+  },
+  "tools": {
+    "clang_format_major": "21",
+    "actionlint": "1.7.12",
+    "wix": "5.0.2"
+  },
+  "python_deps": {
+    "check-jsonschema": "0.40",
+    "openapi-spec-validator": "0.8",
+    "websockets": "17",
+    "jsonschema": "4.26",
+    "pyyaml": "6.0",
+    "pytest": "9"
+  },
+  "openwrt": {
+    "$comment": "x86-64 image for the Stage 1 QEMU integration tests. Pinned when Stage 1 starts.",
+    "version": null
+  },
+  "hub_python": {
+    "$comment": "The Python the hub package ships for tools with run.runtime = \"python\" (packaging/python-runtime.cmake). Linux uses the distribution's python3, which must be this minor version (Ubuntu 26.04: 3.14); Windows bundles python.org's embeddable build. The SDK's dependencies follow wpilib.version and python_deps.",
+    "version": "3.14",
+    "linux_glibc": "2.43",
+    "windows_embed": {
+      "version": "3.14.11",
+      "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip",
+      "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
+    }
+  }
+}
