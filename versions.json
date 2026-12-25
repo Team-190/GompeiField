@@ -75,7 +75,7 @@
     "pytest": "9"
   },
   "openwrt": {
-    "$comment": "x86-64 image for the Stage 1 QEMU integration tests. Pinned when Stage 1 starts.",
+    "$comment": "x86-64 image for the Stage 3 QEMU integration tests. Pinned when Stage 3 starts.",
     "version": null
   },
   "hub_python": {

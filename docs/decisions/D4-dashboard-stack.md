@@ -24,6 +24,6 @@
 - **Trusting the hub's certificate:** the app pins the hub's self-signed certificate by its SHA-256 fingerprint. It takes the fingerprint from mDNS (`fp`) or from `gompeifieldd tls-fingerprint`, shows it the first time, and refuses a hub whose certificate changes until the operator accepts the new one.
 - **The session cookie** is kept by the app (the HttpOnly and SameSite flags don't apply outside a browser). Reads stay open and writes need the field password, as D5 says.
 - **Live values** come from NT4: the app subscribes to the topics its panels use.
-- **Widget kinds** grow with the stages. Stage 0 has `value`, `boolean`, `graph`, `field` and `action`; video streams come with Ground Truth (Stage 2).
+- **Widget kinds** grow with the stages. Stage 0 has `value`, `boolean`, `graph`, `field` and `action`; video streams come with Ground Truth (Stage 1).
 - **Tests** use `flutter test` for logic and widgets, and `integration_test` on Linux (under Xvfb in CI) against a real hub running the test tools. See [Testing and CI](../TESTING-AND-CI.md).
 - **Packaging** adds a Flutter desktop build per platform (Stage 0, packaging milestone).

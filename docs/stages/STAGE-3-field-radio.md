@@ -1,4 +1,4 @@
-# Stage 1: Field Radio
+# Stage 3: Field Radio
 
 > **Status:** not started. Needs Stage 0. Design: [tools/field-radio.md](../tools/field-radio.md).
 
@@ -16,7 +16,7 @@ On a practice field, a laptop on the people SSID can run the Driver Station agai
 
 ## Tasks
 
-1. **Answer the open questions on real hardware first** ([field-radio.md, Open questions](../tools/field-radio.md#open-questions-stage-1)): robots per V2, DHCP on the robot segment, what the V2 expects upstream, V2 status access, and a source for the firmware lock. Update the design doc with the answers before writing the tool.
+1. **Answer the open questions on real hardware first** ([field-radio.md, Open questions](../tools/field-radio.md#open-questions-stage-3)): robots per V2, DHCP on the robot segment, what the V2 expects upstream, V2 status access, and a source for the firmware lock. Update the design doc with the answers before writing the tool.
 2. Pick and buy the reference router. Pin its OpenWrt version in `versions.json`.
 3. Write the UCI renderer as pure functions (config in, UCI out), with golden-file unit tests.
 4. Build the QEMU/netns harness and get it running in CI with a hand-written config.

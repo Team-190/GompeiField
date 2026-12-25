@@ -1,6 +1,6 @@
-# Stage 3: ML fallback, full field and Live Video tab
+# Stage 2: ML fallback, full field and Live Video tab
 
-> **Status:** not started. Needs Stage 2. Designs: [tools/ground-truth.md](../tools/ground-truth.md), [advantagescope-live-video.md](../advantagescope-live-video.md).
+> **Status:** not started. Needs Stage 1. Designs: [tools/ground-truth.md](../tools/ground-truth.md), [advantagescope-live-video.md](../advantagescope-live-video.md).
 
 ## Goal
 
@@ -10,9 +10,9 @@ Track robots that don't carry tags, cover a full field, and get a generic Live V
 
 ### Ground Truth
 
-- Robot and bumper detection model (training data from Stage 2 recordings, labelled), exported to ONNX, running on NVIDIA (TensorRT/CUDA), DirectML (Windows) and CPU
+- Robot and bumper detection model (training data from Stage 1 recordings, labelled), exported to ONNX, running on NVIDIA (TensorRT/CUDA), DirectML (Windows) and CPU
 - Bumper colour (alliance) and number OCR, with votes over several frames, fed into the tracker's ID assignment
-- Full-field rig: 8–12 cameras, using the coverage measurements from Stage 2
+- Full-field rig: 8–12 cameras, using the coverage measurements from Stage 1
 - Overlay rendering on the stitched stream (outlines, team numbers, covariance)
 
 ### Live Video
@@ -24,7 +24,7 @@ Track robots that don't carry tags, cover a full field, and get a generic Live V
 
 ## Tasks
 
-1. Label a detection dataset from Stage 2 recordings, plus at least one other venue or lighting setup.
+1. Label a detection dataset from Stage 1 recordings, plus at least one other venue or lighting setup.
 2. Train and evaluate the detector. Check inference speed on each platform.
 3. OCR and colour classification. Fuse them into ID assignment, and measure ID swaps.
 4. Full-field rig install and calibration, with accuracy measured across the whole field.

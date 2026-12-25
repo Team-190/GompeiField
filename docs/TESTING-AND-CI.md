@@ -90,11 +90,11 @@ The hub half of this list runs now: `hub/tests/integration/` starts the real `go
 
 ### Ground Truth
 
-- **Synthetic scenes:** a scene generator (Stage 2) renders several camera views of a field with robots carrying tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
+- **Synthetic scenes:** a scene generator (Stage 1) renders several camera views of a field with robots carrying tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
   - position error (RMS and 95th percentile) and heading error are under the thresholds in [ground-truth.md](tools/ground-truth.md#goals)
   - correct team IDs, and ID swaps per minute under a threshold
   - end-to-end latency under the budget, on the CI runner (with a separate, looser threshold, since CI runners are slower)
-- **Recorded datasets:** real multi-camera recordings with surveyed ground truth (Stage 2 and on). The full set replays nightly, and a short slice runs on every PR.
+- **Recorded datasets:** real multi-camera recordings with surveyed ground truth (Stage 1 and on). The full set replays nightly, and a short slice runs on every PR.
 - **Outputs:** an NT4 client checks pose topics and timestamps. A stream client checks that the stitched and raw streams start, report the advertised codec and keep frame rate.
 
 ### Field Radio (Linux runner)

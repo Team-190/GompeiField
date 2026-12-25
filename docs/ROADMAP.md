@@ -5,12 +5,12 @@
 | Stage | Name | Builds | Depends on | Doc |
 |---|---|---|---|---|
 | 0 | Hub, SDK and CI | `gompeifieldd`, control API, NT4 server, dashboard shell, C++/Python SDKs, `hello-field`, CI skeleton, packaging | none | [STAGE-0](stages/STAGE-0-hub-and-sdk.md) |
-| 1 | Field Radio | V2 + OpenWrt network, the `field-radio` tool, QEMU/netns integration tests | Stage 0 | [STAGE-1](stages/STAGE-1-field-radio.md) |
-| 2 | Ground Truth (tags, half field) | Camera capture, calibration, tag pipeline, tracker, NT4 poses, raw and stitched streams, scene generator | Stage 0 | [STAGE-2](stages/STAGE-2-ground-truth-tags.md) |
-| 3 | ML fallback and Live Video tab | Detection without tags, full field, `nt-stream/1` spec, the AdvantageScope tab and upstream PR | Stage 2 | [STAGE-3](stages/STAGE-3-ml-and-live-video.md) |
+| 1 | Ground Truth (tags, half field) | Camera capture, calibration, tag pipeline, tracker, NT4 poses, raw and stitched streams, scene generator | Stage 0 | [STAGE-1](stages/STAGE-1-ground-truth-tags.md) |
+| 2 | ML fallback and Live Video tab | Detection without tags, full field, `nt-stream/1` spec, the AdvantageScope tab and upstream PR | Stage 1 | [STAGE-2](stages/STAGE-2-ml-and-live-video.md) |
+| 3 | Field Radio | V2 + OpenWrt network, the `field-radio` tool, QEMU/netns integration tests | Stage 0 | [STAGE-3](stages/STAGE-3-field-radio.md) |
 | 4 | Ecosystem | Tool bundles for third parties, docs for tool authors, more first-party tools | Stages 0–3 | [STAGE-4](stages/STAGE-4-ecosystem.md) |
 
-Stages 1 and 2 only depend on Stage 0, so they can run in parallel with separate people. Field Radio comes first in the numbering because it's mostly configuration and gives a usable result early.
+Field Radio only depends on Stage 0, so it can run alongside the camera stages with separate people. It comes after them in the numbering because the team chose to do the camera work first.
 
 ## Decisions
 
@@ -29,8 +29,8 @@ GompeiField/
 ├── sdk/cpp/  sdk/python/      # Tool SDKs + fake hub (Stage 0)
 ├── tools/
 │   ├── hello-field/           # example and integration-test target (Stage 0)
-│   ├── field-radio/           # Stage 1
-│   └── ground-truth/          # Stage 2–3
+│   ├── ground-truth/          # Stage 1–2
+│   └── field-radio/           # Stage 3
 ├── testing/                   # misbehaving test tools, scene generator, netns/QEMU harness, datasets (LFS)
 ├── packaging/                 # .deb, MSI
 ├── scripts/                   # setup-ubuntu.sh, setup-windows.ps1

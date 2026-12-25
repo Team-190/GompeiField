@@ -1,4 +1,4 @@
-| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error estimate comes in Stage 2) | `w32tm /query` plus our own estimate || Process control and grouping | `fork`/`exec` into a new process group with `PR_SET_PDEATHSIG`; cgroup v2 when the service is systemd-managed | `CreateProcess` + a Job Object per tool (`KILL_ON_JOB_CLOSE`) |# GompeiField architecture
+| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error estimate comes in Stage 1) | `w32tm /query` plus our own estimate || Process control and grouping | `fork`/`exec` into a new process group with `PR_SET_PDEATHSIG`; cgroup v2 when the service is systemd-managed | `CreateProcess` + a Job Object per tool (`KILL_ON_JOB_CLOSE`) |# GompeiField architecture
 
 > **Status:** design draft, with the Stage 0 foundation in progress. Hub decisions D1–D5 are settled; see [Decisions](#decisions).
 
@@ -111,7 +111,7 @@ Ground Truth needs every camera frame time on one clock, and robot logs need to 
 
 | OS | Time sync approach |
 |---|---|
-| Ubuntu | `chrony` disciplines the clock. `linuxptp` is optional for PTP-capable NICs and cameras (Stage 2). Hardware camera triggers are preferred for multi-camera sync |
+| Ubuntu | `chrony` disciplines the clock. `linuxptp` is optional for PTP-capable NICs and cameras (Stage 1). Hardware camera triggers are preferred for multi-camera sync |
 | Windows | Windows Time is good to milliseconds at best. Ground Truth on Windows should use hardware triggers or camera-side timestamps, and the dashboard shows an estimated sync quality so users know the limit |
 
 The [platform layer](#platform-layer) reports sync quality, and tools can read it to set their uncertainty.

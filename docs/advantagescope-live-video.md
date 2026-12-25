@@ -32,13 +32,13 @@ A small, versioned convention that any NT4 publisher can follow. One topic per s
   "sources": [
     {
       "transport": "ws-h264",
-      "url": "ws://10.1.90.5:5801/streams/stitched",
+      "url": "ws://10.1.90.250:5801/streams/stitched",
       "codec": "avc1.42E01F",
       "width": 1920, "height": 960, "fps": 30
     },
     {
       "transport": "mjpeg",
-      "url": "http://10.1.90.5:5802/streams/stitched.mjpg",
+      "url": "http://10.1.90.250:5802/streams/stitched.mjpg",
       "width": 1280, "height": 640, "fps": 15
     }
   ],

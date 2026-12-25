@@ -1,4 +1,4 @@
-# Stage 2: Ground Truth with tags, half field
+# Stage 1: Ground Truth with tags, half field
 
 > **Status:** not started. Needs Stage 0. Design: [tools/ground-truth.md](../tools/ground-truth.md).
 

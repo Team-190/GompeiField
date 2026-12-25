@@ -1,6 +1,6 @@
 # Field Radio
 
-> **Status:** design draft. Claims about the VH-109 V2 are marked **verified** (with a source) or **open**. Check the open ones on real hardware in [Stage 1](../stages/STAGE-1-field-radio.md) before relying on them.
+> **Status:** design draft. Claims about the VH-109 V2 are marked **verified** (with a source) or **open**. Check the open ones on real hardware in [Stage 3](../stages/STAGE-3-field-radio.md) before relying on them.
 
 Field Radio builds a field network where people's laptops and phones can reach **both the robot and the internet** at once. Drive team, programmers and visitors don't have to keep switching between the robot network and venue WiFi.
 
@@ -18,7 +18,14 @@ Field Radio builds a field network where people's laptops and phones can reach *
 - PoE: it accepts passive PoE input. The ROBOT port also accepts 802.3at PoE in, and AUX1 and AUX2 supply 802.3at PoE out when the radio is powered from 12 VDC.
 - Accessories: a PoE wall adapter (WCP-0561) and a PoE injector cable (WCP-2142).
 
-**From team research, to confirm with a cited source:** the V2 runs **stock firmware only (it can't be reflashed)**, and it **has no built-in internet uplink, NAT or routing**.
+**Verified** from WPILib's [Programming your Radio](https://frcdocs.wpilib.org/en/latest/docs/zero-to-robot/step-3/radio-programming.html) (read 2026-12-24):
+
+- **Access Point mode** is chosen at the top of the radio's configuration page. Otherwise the AP is set up exactly like the robot radio. The two must use the same team number, suffix and 6 GHz WPA/SAE key, and they link on 6 GHz.
+- The AP radio runs on wall power: the VH-117 PoE wall adapter, or 12 V wired to its Weidmuller terminals. Mount it high, with a clear line of sight to the robot.
+- **Firmware can be updated**: you upload the "Radio Variant" image from the Vivid-Hosting firmware releases page on the radio's web page (`http://radio.local/`), with its SHA-256 checksum. Updating isn't needed on firmware 1.3.0 or later. The radio's fallback address is `http://192.168.69.1/`, reached from a laptop set to 192.168.69.2.
+- The robot radio can also host a 2.4 GHz network for practice, and a V2 also a 5 GHz one. Vivid-Hosting doesn't recommend this, because of poor performance.
+
+**Still unconfirmed, from team research:** the V2 runs **only Vivid-Hosting firmware** (no third-party images such as OpenWrt), and it **has no built-in internet uplink, NAT or routing**. The WPILib pages say nothing about either point. See [open question 5](#open-questions-stage-3).
 
 That's why the design uses the V2 **only as a stock FRC robot-link access point**, and puts everything else on a separate OpenWrt router.
 
@@ -26,7 +33,7 @@ That's why the design uses the V2 **only as a stock FRC robot-link access point*
 
 An OpenWrt router handles everything the V2 can't: the people SSID, VLANs, DHCP and DNS, routing, NAT, firewall and the uplink.
 
-- **Reference device (confirm):** a WiFi 6, dual-band router supported by upstream OpenWrt (not just a vendor fork), with ≥ 4 gigabit LAN ports and a separate WAN port. One candidate is the GL.iNet GL-MT6000, which is supported in upstream OpenWrt. The final choice depends on Stage 1 tests.
+- **Reference device (confirm):** a WiFi 6, dual-band router supported by upstream OpenWrt (not just a vendor fork), with ≥ 4 gigabit LAN ports and a separate WAN port. One candidate is the GL.iNet GL-MT6000, which is supported in upstream OpenWrt. The final choice depends on Stage 3 tests.
 - **OpenWrt version:** pinned in `versions.json` and shared with the CI VM image.
 - **Packages:** `rpcd`, `uhttpd-mod-ubus` (JSON-RPC management), `travelmate` (WiFi client uplink to venue WiFi or a hotspot), `umdns` (mDNS reflection between segments), `luci` (optional, for manual debugging).
 
@@ -34,7 +41,7 @@ An OpenWrt router handles everything the V2 can't: the people SSID, VLANs, DHCP 
 
 ```
                  6 GHz (robot link, same as competition)
-  robot radio ))))))))))))))))))  VH-109 V2 (AP mode, wall power, stock firmware)
+  robot radio ))))))))))))))))))  VH-109 V2 (AP mode, wall power, Vivid firmware)
   (V1/V1.5/V2)                       │ Ethernet
                                      ▼
                   ┌────────────── OpenWrt router ───────────────┐
@@ -50,7 +57,8 @@ An OpenWrt router handles everything the V2 can't: the people SSID, VLANs, DHCP 
 
 - The team's robot segment `10.TE.AM.0/24` is a **bridge** on the router. It joins the V2's LAN port, the people SSID and the hub's port.
 - People are **on the robot subnet**, so the Driver Station, NT4, mDNS (`roborio-TEAM-frc.local` or the SystemCore name) and SSH work exactly as they do on the robot network. Nothing is NATed between people and the robot.
-- The router has a fixed address on the segment (proposed `10.TE.AM.4`, outside the usual robot device addresses) and is the **default gateway and DNS** for people's devices.
+- The router has a fixed address on the segment, outside every range FRC uses (proposed `10.TE.AM.254`; see [Addressing](#addressing-to-confirm-in-stage-3)). It is the **default gateway and DNS** for people's devices.
+- The router plays the part the **field network** plays at an event: it hands people addresses from the same pool the field uses, and it is their way out. The robot radio keeps its own small pool for robot devices, as it does on the field.
 - Internet traffic goes from that bridge through NAT to the uplink. The robot keeps its own gateway (its radio), so it never routes to the internet.
 
 Why bridge and not route? The Driver Station sends control packets to the robot on one UDP port, and the robot sends status back to the DS's address on a different port. That's two separate flows. NAT between the DS and the robot would break the return flow unless every DS laptop got its own port forward. Bridging avoids the problem.
@@ -70,25 +78,45 @@ Why bridge and not route? The Driver Station sends control packets to the robot 
 | Cellular | A USB modem or phone tethered to the router (optional, later) |
 | None | The network still works for robot access; the dashboard shows "no uplink" |
 
-### Addressing (to confirm in Stage 1)
+### Addressing (to confirm in Stage 3)
 
-| Address | Use |
+FRC's own plan, **verified** from WPILib's [IP Configurations](https://docs.wpilib.org/en/latest/docs/networking/networking-introduction/ip-configurations.html) (read 2026-12-24):
+
+| Address | FRC use |
 |---|---|
-| `10.TE.AM.1` | Robot radio (FRC convention) |
-| `10.TE.AM.2` | Robot controller (roboRIO / SystemCore) |
-| `10.TE.AM.4` | OpenWrt router on the team segment (gateway and DNS for people) |
-| `10.TE.AM.5` | Hub (fixed, Profile A). In Profile B the hub uses its management VLAN address |
-| `10.TE.AM.100–199` | DHCP pool for people (router) |
+| `10.TE.AM.1` | Robot radio (static, set by the kiosk or when configuring the radio) |
+| `10.TE.AM.2` | Robot controller (roboRIO / SystemCore), by DHCP from the robot radio |
+| `10.TE.AM.3` | Reserved for the field network |
+| `10.TE.AM.4` | The field's gateway and access point at an event; the **AP-mode radio** at home (static) |
+| `10.TE.AM.5` | A Driver Station with a static address (subnet 255.0.0.0, so it reaches FMS without the gateway) |
+| `10.TE.AM.6–19` | Other on-robot devices, static |
+| `10.TE.AM.20–199` | The field's DHCP pool (Driver Stations), gateway `.4` |
+| `10.TE.AM.200–219` | The robot radio's DHCP pool (robot devices) |
 
-Don't hand out more addresses, or a different gateway, than the robot side expects; the DHCP open question below has to be answered first.
+At home and in the pits there's no field, so the robot radio's DHCP also hands addresses to the Driver Station. WPILib gives no pool range for that case.
 
-## Open questions (Stage 1)
+GompeiField's proposal fits in what's left over (`.220–.254` is unused by FRC):
+
+| Address | GompeiField use |
+|---|---|
+| `10.TE.AM.254` | OpenWrt router on the team segment (gateway and DNS for people) |
+| `10.TE.AM.250` | Hub (fixed, Profile A). In Profile B the hub uses its management VLAN address |
+| `10.TE.AM.20–199` | DHCP pool for people (router), the same pool the field uses |
+
+An earlier draft put the router at `.4` and the hub at `.5`. Both are taken: `.4` by the AP-mode radio, and `.5` by a static Driver Station.
+
+Two DHCP servers can't both answer on the bridge. Whether the router's pool is safe depends on [open question 2](#open-questions-stage-3).
+
+## Open questions (Stage 3)
 
 1. **Robots per V2:** can one AP-mode V2 serve several robots (several team SSIDs or VLANs), or is it one per team? If it's one per team, Profile B needs one V2 per team, all on the router's switch, or a VH-113 for a full field.
-2. **DHCP on the robot segment:** does the AP-mode V2, or the robot radio behind it, run a DHCP server on `10.TE.AM.0/24`? If so, the router's DHCP pool must not collide with it, or the router hands out leases only on the people SSID (DHCP snooping/filtering on the bridge port to the V2).
-3. **What the V2 expects upstream:** which address and subnet does the AP-mode V2 want on its Ethernet, and does it pass traffic from devices it doesn't know on its wired side?
+2. **DHCP on the robot segment:** *partly answered.* The robot radio does run a DHCP server: `.200–.219` on the field, and at home it also serves the Driver Station (WPILib's IP Configurations). Still open:
+   - Do its offers cross the 6 GHz link and the AP radio onto our bridge, where people's laptops would hear them?
+   - Does the robot radio switch to the small `.200–.219` pool when something else (the field) is serving `.20–.199`, or only when the kiosk programs it for an event?
+   - If its offers do reach the bridge, the router must either filter DHCP on its port to the V2, or hand out leases only on the people SSID.
+3. **What the V2 expects upstream:** *partly answered.* At home the AP-mode radio takes the static address `10.TE.AM.4`. Still open: does it pass traffic from wired devices it doesn't know (the router, the hub, people on the bridge) across to the robot, and does it need anything from its Ethernet side (a gateway, DHCP)?
 4. **V2 status:** does the V2 expose any read-only status (web page, SNMP, API) the tool can poll, beyond ping and link state?
-5. **Firmware lock:** confirm, with a source, that V2 firmware can't be reflashed and has no uplink. If it turns out it can, re-check whether the router is still needed.
+5. **Firmware lock:** *partly answered.* The V2's firmware *can* be updated, with Vivid-Hosting's images through its web page (WPILib's Programming your Radio). Still open: confirm with a source that it accepts only Vivid-Hosting images, and that it has no uplink, NAT or routing. If either turns out wrong, re-check whether the router is still needed.
 
 ## Hub integration
 

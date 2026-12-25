@@ -1,6 +1,6 @@
 # Ground Truth
 
-> **Status:** design draft. Sizing numbers below are first estimates, to be measured in [Stage 2](../stages/STAGE-2-ground-truth-tags.md) before we rely on them.
+> **Status:** design draft. Sizing numbers below are first estimates, to be measured in [Stage 1](../stages/STAGE-1-ground-truth-tags.md) before we rely on them.
 
 Ground Truth is an **outside-in** tracking system: cameras fixed around the field watch the robots and estimate each robot's pose on the field. Robot sensors aren't used. It gives teams an independent reference to check odometry and vision pose estimates against. It also gives a live, stitched view of the field that AdvantageScope can show.
 
@@ -38,7 +38,7 @@ Pixel footprint at range *d*, horizontal FOV *θ*, image width *W*: `d · 2·tan
 | 8 cameras around the field, 1600 px, 70° FOV | 6 m | 5.3 mm/px | ~31 px ✓ | ~17 px (marginal) |
 | 8–12 ceiling cameras, 1920 px, 70° FOV, ≤ 5 m slant range | 5 m | 3.6 mm/px | ~45 px ✓ | ~40 px ✓ (steep view) |
 
-So four corner cameras aren't enough for tags. The reference rig plans **8–12 cameras**, mounted high, each covering one zone with overlap. Every point on the floor should be seen by **≥ 2 cameras** so it can be triangulated. Stage 2 starts with a half field and measures these numbers.
+So four corner cameras aren't enough for tags. The reference rig plans **8–12 cameras**, mounted high, each covering one zone with overlap. Every point on the floor should be seen by **≥ 2 cameras** so it can be triangulated. Stage 1 starts with a half field and measures these numbers.
 
 ### Robot tags
 
@@ -129,7 +129,7 @@ Ground Truth serves its streams itself. The question is which format the Advanta
 | Server complexity | Very low | Low–medium (encode, frame, send) | High (signalling, ICE/DTLS/SRTP, a library like libdatachannel or GStreamer `webrtcbin`) |
 | Recording the same stream | Big files | Remux straight to MP4 | Needs re-capture |
 
-**Recommendation:** use **H.264 over WebSocket with WebCodecs** as the main format. It has low bandwidth, low latency, exact capture timestamps per frame (which the tab needs to line up with the log timeline), and a simple server. Add **MJPEG** as the fallback format every stream can also offer. That keeps the tab compatible with WPILib CameraServer and with machines whose decoders fail. Hold WebRTC for later: if Stage 3 finds WiFi congestion makes the WebSocket stream unusable, its congestion control is worth the added complexity.
+**Recommendation:** use **H.264 over WebSocket with WebCodecs** as the main format. It has low bandwidth, low latency, exact capture timestamps per frame (which the tab needs to line up with the log timeline), and a simple server. Add **MJPEG** as the fallback format every stream can also offer. That keeps the tab compatible with WPILib CameraServer and with machines whose decoders fail. Hold WebRTC for later: if Stage 2 finds WiFi congestion makes the WebSocket stream unusable, its congestion control is worth the added complexity.
 
 Encoding: hardware encoders where available (NVENC, Intel Quick Sync and AMD AMF, all through FFmpeg or GStreamer), and `x264` with `zerolatency` as the software fallback. Settings: no B-frames, keyframe every 1–2 s, plus a keyframe on request when a client joins.
 
