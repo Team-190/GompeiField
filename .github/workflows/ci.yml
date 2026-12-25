@@ -50,7 +50,9 @@ jobs:
       - name: OpenAPI spec
         run: openapi-spec-validator api/openapi.yaml
       - name: Workflows
-        run: actionlint
+        # Named files: the container has no git when checkout runs, so there is
+        # no .git for actionlint to find the workflows by.
+        run: actionlint .github/workflows/*.yml
 
   linux:
     name: linux (${{ matrix.preset }})

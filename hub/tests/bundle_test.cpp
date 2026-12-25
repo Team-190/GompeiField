@@ -48,10 +48,10 @@ std::string zip(const Files& files, const std::map<std::string, std::uint32_t>& 
   std::vector<std::pair<std::string, std::string>> patches;
   for (const auto& [name, contents] : files) {
     if (!mz_zip_writer_add_mem(&archive, name.c_str(), contents.data(), contents.size(),
-                               MZ_DEFAULT_COMPRESSION)) {
+                               static_cast<mz_uint>(MZ_DEFAULT_LEVEL))) {
       const std::string placeholder(name.size(), 'Q');
       EXPECT_TRUE(mz_zip_writer_add_mem(&archive, placeholder.c_str(), contents.data(),
-                                        contents.size(), MZ_DEFAULT_COMPRESSION))
+                                        contents.size(), static_cast<mz_uint>(MZ_DEFAULT_LEVEL)))
           << name;
       patches.emplace_back(placeholder, name);
     }

@@ -360,8 +360,8 @@ std::optional<std::string> pack(const fs::path& dir, const fs::path& out) {
     // bytes: the hub tells bundles apart by their hash.
     MZ_TIME_T fixed = 946684800;
     if (!mz_zip_writer_add_mem_ex_v2(&zip, rel.c_str(), contents->data(), contents->size(), nullptr,
-                                     0, MZ_DEFAULT_COMPRESSION, 0, 0, &fixed, nullptr, 0, nullptr,
-                                     0)) {
+                                     0, static_cast<mz_uint>(MZ_DEFAULT_LEVEL), 0, 0, &fixed,
+                                     nullptr, 0, nullptr, 0)) {
       return cleanup("can't add " + rel + ": " +
                      mz_zip_get_error_string(mz_zip_get_last_error(&zip)));
     }

@@ -240,12 +240,17 @@ TEST_F(Bundles, LifecycleWaitsWhileAnUpgradeIsUnderWay) {
   setPassword();
   startHub();
   login();
-  installOk({.id = "demo", .mode = "ignore-shutdown", .shutdownTimeout = "2s"});
+  installOk({.id = "demo", .mode = "ignore-shutdown", .shutdownTimeout = "8s"});
   ASSERT_TRUE(waitFor("demo", "1.0.0", "running"));
-  installOk({.id = "demo", .version = "2.0.0"}, json("1.0.0"));
-  // 1.0.0 ignores the shutdown message, so the swap waits out its 2 s.
+  // Both bundles made first: packing is slow on a loaded machine (an ASan
+  // build's test tool is large), and the checks below must land inside the
+  // upgrade's wait.
+  const auto v2 = bundleOf({.id = "demo", .version = "2.0.0"});
+  const auto v3 = bundleOf({.id = "demo", .version = "3.0.0"});
+  ASSERT_EQ(upload(v2).status, 202);
+  // 1.0.0 ignores the shutdown message, so the swap waits out its 8 s.
   EXPECT_EQ(request("POST", "/api/v1/tools/demo/start").status, 409);
-  EXPECT_EQ(upload(bundleOf({.id = "demo", .version = "3.0.0"})).status, 409);
+  EXPECT_EQ(upload(v3).status, 409);
   EXPECT_EQ(request("POST", "/api/v1/tools/demo/rollback").status, 409);
   EXPECT_TRUE(detail("demo")["upgrading"].as<bool>());
   ASSERT_TRUE(waitFor("demo", "2.0.0", "running"));
