@@ -48,7 +48,7 @@ Dependency versions come from `versions.json`. A setup step for each OS (`script
 | Hub: control API | Each handler, given request → response, auth checks, problem+json errors | GoogleTest |
 | Hub: platform layer | Each OS implementation, behind the interface, tested on its own OS (spawn/kill/group, service hooks with fakes) | GoogleTest |
 | SDKs | Env parsing, registration and heartbeat logic against the fake hub, action dispatch, error mapping | GoogleTest, pytest |
-| Ground Truth: calibration | Intrinsics on synthetic checkerboard/ChArUco images, extrinsics from simulated field-tag views, bundle adjustment convergence | GoogleTest |
+| Ground Truth: calibration | Intrinsics on synthetic checkerboard/ChArUco images; the field solve on simulated views from ceiling and bridge cameras (convergence; camera poses, marks and an as-built tag map recovered from a perturbed layout; robots as links between cameras; robust loss against bad detections); telling a bumped camera from a moved mark or a moved field; re-localization limits and the fit-quality gate; tag layout export that WPILib's parser accepts | GoogleTest |
 | Ground Truth: geometry | Triangulation, multi-view fusion, reprojection error on known poses | GoogleTest |
 | Ground Truth: tracking | EKF predict/update, data association (gating, ID swaps), track birth/death, tag-ID-to-team assignment | GoogleTest |
 | Ground Truth: ML fallback | Pre/post-processing of model output, bumper colour classification, OCR result parsing on fixture crops | pytest |
@@ -90,10 +90,11 @@ The hub half of this list runs now: `hub/tests/integration/` starts the real `go
 
 ### Ground Truth
 
-- **Synthetic scenes:** a scene generator (Stage 1) renders several camera views of a field with robots carrying tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
+- **Synthetic scenes:** a scene generator (Stage 1) renders the rig's camera views (straight-down ceiling cameras and tilted bridge cameras) of a field with wall tags, upward marks and robots carrying top tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
   - position error (RMS and 95th percentile) and heading error are under the thresholds in [ground-truth.md](tools/ground-truth.md#goals)
   - correct team IDs, and ID swaps per minute under a threshold
   - end-to-end latency under the budget, on the CI runner (with a separate, looser threshold, since CI runners are slower)
+  - calibration changes during a run: a camera bumped within the limits is re-localized on its own, and robot accuracy recovers in time; a large bump marks the camera `degraded` and its measurements never reach the tracker; a moved mark is followed by the as-built map; a moved field is followed as one event; a bumped camera with no marks in view is corrected once a robot drives through its overlap
 - **Recorded datasets:** real multi-camera recordings with surveyed ground truth (Stage 1 and on). The full set replays nightly, and a short slice runs on every PR.
 - **Outputs:** an NT4 client checks pose topics and timestamps. A stream client checks that the stitched and raw streams start, report the advertised codec and keep frame rate.
 

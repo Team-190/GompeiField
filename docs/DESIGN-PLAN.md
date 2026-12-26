@@ -29,7 +29,7 @@ A new repo, `GompeiField`, alongside the other Team 190 repos (GompeiVision, Gom
   - Thin SDKs, C++ (ntcore) and Python, plus a "hello field" example tool.
 - `docs/tools/ground-truth.md`
   - Camera rig: global-shutter cameras around the field, overlapping FOVs, hardware trigger or PTP-timestamped frames.
-  - Calibration: intrinsics per camera. Extrinsics solved from the field's AprilTags, then refined jointly (bundle adjustment) across cameras.
+  - Calibration: intrinsics per camera. Most cameras are on the ceiling pointing straight down, and don't see the wall tags. Upward tags, mainly on field elements (walls optional), which also go into the exported field layout, a few tilted "bridge" cameras that see wall tags and those marks together, and robots seen by two cameras at once tie everything into one TagSLAM-style solve, with the season layout as a prior. It is kept up to date while running: small camera bumps are corrected automatically, large ones need a person (revised 2026-12-25).
   - Pipeline: detection per camera → multi-view triangulation and fusion → tracking per robot (EKF plus data association) → assigning a team number to each track.
   - ID strategy: robot-mounted 36h11 tags (a family or ID range kept separate from the field tags) when present. Otherwise ML detection plus bumper color and number OCR, with tracks kept across occlusion.
   - Outputs: NT4 `Pose3d[]` / struct per robot, with team number, confidence, covariance and timestamp, so the existing 3D/Field tabs work at once. Plus a stitched top-down video and the raw per-camera feeds.

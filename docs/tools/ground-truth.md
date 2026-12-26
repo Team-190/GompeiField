@@ -15,6 +15,7 @@ Ground Truth is an **outside-in** tracking system: cameras fixed around the fiel
 | Update rate | ≥ 30 Hz per robot |
 | Robots tracked | 6 at once (a full match), plus up to 4 more for practice |
 | Identity | Correct team number on ≥ 99% of tracked frames with tags. Fewer than 1 ID swap per 10 minutes without tags |
+| Re-localization | A camera bumped within the automatic limits is back to `ok` within 10 s, and robot accuracy is back within the targets above |
 
 ## Hardware
 
@@ -24,7 +25,9 @@ Ground Truth is an **outside-in** tracking system: cameras fixed around the fiel
   - **USB UVC global-shutter cameras** (OV9281-class, 1280×800): cheap and work on both OSes. No hardware trigger on most models.
   - **GigE Vision / USB3 Vision industrial cameras** (1920×1200-class): hardware trigger, PTP on GigE models, and good drivers through GenICam. Recommended for the reference rig.
 - **Sync:** one hardware trigger line fanned out to every camera is preferred. Failing that, PTP-timestamped frames from GigE cameras. Failing that, host timestamps with the higher uncertainty recorded (see [Architecture: Time](../ARCHITECTURE.md#time)).
-- **Mounting:** as high as the venue allows (truss, ceiling or poles at ≥ 3.5 m), pointed down at the field. The steeper the view, the larger a horizontal robot tag looks and the less robots block each other.
+- **Mounting:** two kinds of camera.
+  - **Ceiling cameras** (most of the rig): on the ceiling or a truss, pointing **straight down**. A straight-down view makes a robot's top tag look its largest, keeps robots from blocking each other, and makes the stitched top-down view nearly free. These cameras don't see the field's wall tags at all.
+  - **Bridge cameras** (a few, proposed 2, on different sides of the field): mounted high but tilted, so each sees some of the season's **wall tags** and some of the **upward marks** (see [Field marks](#field-marks)) at once. They tie the ceiling cameras to the frame robot code uses. See [Calibration](#calibration).
 
 ### Coverage sizing (first estimate)
 
@@ -38,13 +41,39 @@ Pixel footprint at range *d*, horizontal FOV *θ*, image width *W*: `d · 2·tan
 | 8 cameras around the field, 1600 px, 70° FOV | 6 m | 5.3 mm/px | ~31 px ✓ | ~17 px (marginal) |
 | 8–12 ceiling cameras, 1920 px, 70° FOV, ≤ 5 m slant range | 5 m | 3.6 mm/px | ~45 px ✓ | ~40 px ✓ (steep view) |
 
-So four corner cameras aren't enough for tags. The reference rig plans **8–12 cameras**, mounted high, each covering one zone with overlap. Every point on the floor should be seen by **≥ 2 cameras** so it can be triangulated. Stage 1 starts with a half field and measures these numbers.
+So four corner cameras aren't enough for tags. The reference rig plans **8–12 cameras**, most of them on the ceiling pointing straight down, each covering one zone with overlap.
+
+For a straight-down camera at height *H* above the floor, looking at a robot's top tag at height *h*, the patch of floor it sees is `2·(H − h)·tan(θ/2)` wide. Example: *H* = 6 m, *h* = 0.5 m, a 1920×1200 sensor with a 70° horizontal FOV:
+
+- it sees about 7.7 m × 4.8 m
+- at about 4 mm/px
+- so a 165 mm top tag is ~41 px across ✓
+
+A lower ceiling means smaller patches and more cameras.
+
+- **Overlap:** neighbouring ceiling cameras' views should overlap. A robot in an overlap is seen twice, which improves its pose, and it ties those two cameras together in the calibration solve (see [Robots as links](#robots-as-links)).
+- **Single view:** a single straight-down view of a tag at a known height still gives a good planar pose.
+- **Target:** ≥ 2 cameras for most of the floor, not all of it.
+
+Stage 1 starts with a half field and measures these numbers.
 
 ### Robot tags
 
 - Each robot carries one or more **36h11 tags in a reserved ID range** (proposed: IDs 100–399) that never overlaps the season's field tags. A single detector then handles both, and calibration can't confuse them.
-- Recommended mount: a horizontal tag on top of the robot (e.g. 165 mm, on a rigid flat plate), plus optional tags on the sides for low cameras. The tag offsets from the robot centre are entered once per robot in the field config. Teams that can't mount on top can use side tags only, with lower accuracy.
+- **Mount: a horizontal tag on top of the robot** (e.g. 165 mm, on a rigid flat plate), since the ceiling cameras look straight down. The tag offsets from the robot centre are entered once per robot in the field config. Side tags are seen only by the bridge cameras, so they add little. Robots that can't carry a top tag are tracked by the ML fallback.
 - The field config maps `tag ID → team number + tag-to-robot transform`. A robot with several tags is solved as one rigid body.
+
+### Field marks
+
+The ceiling cameras need something static to calibrate against, and they can't see the wall tags. So the field gets **upward marks**: small 36h11 tags facing up.
+
+- **Where: mainly on top of field elements.** Elements stand all over the field, so their tops give marks to cameras over the middle, which robots alone would otherwise have to cover. Robots don't drive over them there.
+- **Walls: optional extras.** Marks on top of the perimeter walls help edge cameras that have no element in view.
+- **They move with the field.** A mark on an element that gets moved or rebuilt is followed or reported (see [Live re-localization](#live-re-localization)).
+- **Placement:** marks at different heights (wall tops, taller element tops) make each camera's pose easier to pin down than marks all at one height.
+- **IDs:** their own reserved range (proposed 400–499), apart from robot tags and the season's field tags.
+- **Positions:** no measuring needed. Their positions are solved, as part of the as-built map.
+- **The plate:** a printable plate design, with mounting notes, is a Stage 1 deliverable.
 
 ### Compute
 
@@ -54,11 +83,97 @@ So four corner cameras aren't enough for tags. The reference rig plans **8–12 
 
 ## Calibration
 
-1. **Intrinsics, per camera, once:** a ChArUco board through the `calibrate-intrinsics` action. Results are stored by camera serial number, so a camera can move to another mount and keep its calibration.
-2. **Extrinsics, per installation:** the `solve-extrinsics` action finds the field AprilTags in every camera, gets an initial pose for each camera from PnP against the field layout, then refines all cameras together with bundle adjustment. Shared tags, and optionally a tag board walked across the field ("wand"), tie the cameras together.
-3. **Health check, all the time:** the field tags stay visible during use. Reprojection residuals for each camera get published and shown, and a camera that got bumped shows up as `degraded`. Then you re-run `solve-extrinsics` for that one camera.
+Two kinds of calibration:
 
-Calibration sets are versioned and stored in the tool's data dir. Every recording logs which calibration set was used.
+- **Intrinsics:** the lens and sensor of one camera.
+- **Extrinsics:** where each camera sits on the field.
+
+Intrinsics rarely change. Extrinsics change whenever a camera gets bumped, a ceiling mount sags, or the field gets moved or rebuilt under the cameras, so Ground Truth keeps solving for them while it runs, not only at setup.
+
+1. **Intrinsics, per camera, once:** a ChArUco board through the `calibrate-intrinsics` action. Results are stored by camera serial number, so a camera can move to another mount and keep its calibration. Lock the lens focus and zoom, since a turned ring changes the intrinsics.
+2. **Field solve, per installation:** `solve-extrinsics` (details below) solves **every camera pose, every upward mark and every field tag together**. The season's tag layout is only a starting guess, and the result is the field as it was actually built.
+3. **Live re-localization, all the time:** each camera keeps checking its pose against the marks and robots it sees. A small move is corrected automatically. A large move, or a fit that doesn't hold up, marks the camera `degraded` until a person looks at it.
+
+Calibration sets are versioned and stored in the tool's data dir. Every change, automatic or manual, makes a new version with the reason it happened. Every recording logs which version was in use at each moment.
+
+### The field solve
+
+The idea comes from [TagSLAM](https://github.com/berndpfrommer/tagslam) ([paper](https://arxiv.org/abs/1910.00679)): treat calibration as one optimization over everything that's unknown, with every tag detection as a measurement.
+
+- **Unknowns:**
+  - the pose of every camera (ceiling and bridge)
+  - the pose of every upward mark
+  - the pose of every field tag
+  - the robot's pose at each moment a robot tag was seen (see [Robots as links](#robots-as-links))
+- **Measurements:** each tag corner seen by each camera. Its reprojection error goes through a robust loss, so a bad detection can't pull the solution far.
+- **Priors:**
+  - **Field tags:** their pose in the season's layout, with an uncertainty (proposed: 2 cm and 1°, set per tag in the field config).
+  - **Robot tags:** each robot tag sits at its known height on a flat floor. That also helps pin down each ceiling camera's tilt and height.
+  - **Optional:** points surveyed on the floor, as tight priors.
+
+How the field frame reaches the ceiling cameras:
+
+```
+ wall tags (season layout, as priors)
+     │  seen by
+     ▼
+ bridge cameras ──── see ────▶ upward marks on field elements (and walls)
+                                   │  seen by
+                                   ▼
+                          ceiling cameras ◀── linked to each other by robots
+                                              seen in both views at once
+```
+
+- **Start:** each camera begins from PnP (one camera's pose from known 3D points). Bridge cameras start from the wall tags, then the marks they see are placed, then ceiling cameras start from those marks, and so on outward. Then everything is solved together.
+- **Wand:** a tag board walked or driven across the field during setup speeds this up. It ties cameras together before any robot has driven.
+
+What you get:
+
+- **Camera poses**, each with a covariance.
+- **An as-built map** of the marks and field tags: where each one really is. Field tags off their layout position by more than a threshold are reported by ID, for example "tag 7 is 4 cm left of its layout position".
+- **A WPILib `AprilTagFieldLayout` export** of the as-built map (the `export-tag-layout` action), with the field tags **and the upward marks**. Robot code can use it, so the robot's vision and Ground Truth agree on where the tags are.
+  - The marks are real tags at solved positions, so a robot camera that sees one can use it too. Their IDs never clash with the season's.
+  - Only field tags a bridge camera sees can be corrected. The rest stay at their layout positions.
+
+The field frame is the wall tags' frame, the same one a robot's own vision uses. If the field moves under the ceiling, the marks on its walls move with it, and poses follow the field, not the ceiling.
+
+### Robots as links
+
+When a robot's top tag is seen by two cameras at once, that one sighting links those two cameras, because the robot was in one place. This is how TagSLAM uses moving bodies.
+
+- Robots passing through overlaps tie the ceiling cameras into one network.
+- This matters most over the middle of the field, where cameras see few or no marks.
+- Every sighting adds one unknown (the robot's pose at that moment). So the solve uses a selection of sightings, spread over the field and over time, not every frame.
+- Robot tag offsets on the robot don't need to be exact for this. Only the tag itself has to be the same rigid thing in both views.
+
+### Live re-localization
+
+Every camera keeps a short window of its mark detections, plus recent robot sightings it shared with neighbouring cameras.
+
+1. **Watch.** Each frame, check the camera's stored pose against the marks it sees. Reprojection error is published (`cameras/<n>/reprojection_px`). A camera with no marks in view is checked against its neighbours whenever a robot passes through their shared overlap.
+2. **Decide what moved:**
+   - **A bumped camera** shifts *every* mark it sees, the same way, in that camera only.
+   - **A moved mark** looks moved in *every* camera that sees it.
+   - **The whole field moved** under the ceiling: all the marks move together, in every camera, and the bridge cameras still see the marks and wall tags in the same relation to each other.
+3. **Act:**
+   - **Camera moved a little** (proposed limits: 10 cm and 3°, to tune on the rig) **and the new fit is good:** re-solve that camera's pose with the map held fixed. Apply it as a new calibration version and log the event. Status goes `relocalizing` → `ok`.
+   - **Camera moved a lot, the fit is poor, or it has too little to go on:** status `degraded:<reason>`. The proposed pose is shown on the dashboard for a person to accept (`accept-camera-pose`) or to fix with a full `solve-extrinsics`.
+   - **One mark or field tag moved:** update it in the as-built map, within its prior. A move past its prior is reported, not applied silently.
+   - **The field moved:** re-solve the map from the bridge cameras, then re-place the ceiling cameras. Logged as one event and one calibration version.
+4. **Protect the poses.** While a camera is `relocalizing` or `degraded`, its measurements are left out of tracking, so a wrong camera pose never turns into a wrong robot pose.
+
+A slow background pass re-runs the full field solve at a low rate, a few times a minute, over recent detections. It keeps the as-built map and every camera pose consistent with each other.
+
+**Limit:** a camera over the middle with no marks in view can only be checked while robots move through its overlaps. When the field is empty, it can't tell it was bumped until the next robot passes. Marks on central field elements make this window smaller.
+
+### Solver
+
+Ground Truth doesn't depend on TagSLAM itself, which is a ROS 2 package, because GompeiField tools don't run on ROS. It builds the same kind of problem directly in C++:
+
+- **[GTSAM](https://github.com/borglab/gtsam)** (BSD), the factor-graph library TagSLAM uses. Its incremental solver (iSAM2) fits the always-running case.
+- **[Ceres Solver](https://github.com/ceres-solver/ceres-solver)** (BSD) is the alternative for the batch solve.
+
+Pick one in Stage 1, after checking that it builds and runs on Windows (MSVC) as well as Ubuntu.
 
 ## Pipeline
 
@@ -67,8 +182,8 @@ Calibration sets are versioned and stored in the tool's data dir. Every recordin
               │
               ├─▶ tag path ─▶ undistort corners ─▶ AprilTag detect (36h11)
               │                    │
-              │                    └─▶ field tags  ──▶ calibration health
-              │                    └─▶ robot tags  ──▶ multi-view corner triangulation
+              │                    └─▶ marks + field tags ──▶ calibration health + re-localization
+              │                    └─▶ robot tags  ──▶ multi-view corner triangulation (+ links between cameras)
               │                                         └─▶ rigid-body robot pose (SE(2), with known tag height)
               │
               ├─▶ ML path (fallback) ─▶ robot/bumper detection ─▶ ground-plane projection
@@ -103,8 +218,12 @@ NT4, under `/GompeiField/ground-truth/`:
 | `robots/<team>/pose2d` | `struct:Pose2d` | For 2D field views and robot code |
 | `robots/<team>/covariance` | `double[]` | 3×3 covariance (x, y, θ), row-major |
 | `robots/<team>/source` | `string` | `tags`, `ml` or `coasting` |
-| `cameras/<n>/status` | `string` | `ok`, `degraded:<reason>` or `offline` |
+| `cameras/<n>/status` | `string` | `ok`, `relocalizing`, `degraded:<reason>` or `offline` |
 | `cameras/<n>/reprojection_px` | `double` | Live calibration health |
+| `cameras/<n>/pose` | `struct:Pose3d` | The camera's solved pose, so AdvantageScope can show where every camera is |
+| `calibration/version` | `string` | The calibration version in use. Changes whenever a camera or tag is re-solved |
+| `field/tags` | `struct:Pose3d[]` | The as-built map (field tags and upward marks), in the same order as `field/tag_ids` |
+| `field/tag_ids` | `int[]` | Tag ID for each entry in `field/tags` |
 | `latency_ms` | `double` | Exposure → publish, rolling p95 |
 
 Media, advertised under `/GompeiField/ground-truth/streams/` using the [stream advertisement spec](../advantagescope-live-video.md#stream-advertisement-spec):
@@ -145,7 +264,13 @@ Encoding: hardware encoders where available (NVENC, Intel Quick Sync and AMD AMF
 | Risk | Mitigation |
 |---|---|
 | Venues have nowhere high to mount cameras | Design for light-stand poles with a minimum height in the docs. Measure how accuracy drops with lower mounts |
-| Teams won't put tags on robots | The ML fallback, plus a cheap printable tag plate design that fits common bumper and frame layouts |
-| Cameras get bumped during the day | Live reprojection health, plus a re-solve for one camera |
+| Teams won't put tags on robots, or can't fit one on top | The ML fallback, plus a cheap printable top-plate design that fits common frame layouts |
+| Cameras get bumped during the day | Live re-localization fixes small moves by itself. Large ones mark the camera `degraded`, and its measurements stay out of tracking |
+| A ceiling camera over the middle sees no marks | Marks on central field elements; robots as links through overlaps; the gap is documented (a bump shows up when the next robot passes) |
+| A bridge camera is lost or bumped, and the frame drifts | At least two bridge cameras, on different sides. The map stays put while one is re-placed from the other and the marks |
+| Marks get knocked off or moved | Each mark is checked by several cameras. A moved mark is followed or reported, and a missing one just drops out |
+| Automatic re-localization hides a real problem, or settles on a wrong pose | Limits on how far it may move on its own, a fit-quality gate, a new calibration version for every change, and the event shown on the dashboard |
+| A camera has too little to re-localize from | Coverage planning puts marks in as many views as possible, and robots link the rest. Below that, the camera is `degraded`, not guessed |
+| The practice field doesn't match the season layout | The field solve treats the layout as a prior, reports tags that are off, and exports the as-built map for robot code |
 | Windows timestamps too loose | Hardware triggers, or limit Windows to "video + coarse tracking" in the docs |
 | CPU budget at 12 cameras | Measure early. Lower the tag frame rate, crop to regions of interest around tracks, or detect at the cameras |

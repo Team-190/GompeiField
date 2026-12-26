@@ -27,7 +27,7 @@ Track robots that don't carry tags, cover a full field, and get a generic Live V
 1. Label a detection dataset from Stage 1 recordings, plus at least one other venue or lighting setup.
 2. Train and evaluate the detector. Check inference speed on each platform.
 3. OCR and colour classification. Fuse them into ID assignment, and measure ID swaps.
-4. Full-field rig install and calibration, with accuracy measured across the whole field.
+4. Full-field rig install and calibration, with accuracy measured across the whole field. Check that ceiling cameras over the middle stay calibrated through [robots as links](../tools/ground-truth.md#robots-as-links), and add marks on central field elements where they don't.
 5. Write the stream spec doc and the reference parser.
 6. Open the AdvantageScope discussion **before** building the tab.
 7. Build the tab prototype and its tests (against mock streams and against Ground Truth).

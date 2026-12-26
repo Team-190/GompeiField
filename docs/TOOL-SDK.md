@@ -241,7 +241,7 @@ gompeifield tool remove my-tool         # the tools-dir copy, if there is one, t
 | `hardware` | `camera:any` (one or more) | `network:openwrt-router` |
 | `permissions` | `usb`, `network.lan` | `network.lan` |
 | `config.schema` | cameras, calibration set, robot tag map, tracking params, stream settings | router address and credentials ref, SSIDs, uplink mode, team subnets |
-| `nt.publishes` | `robots/<team>/pose` (`struct:Pose3d`), `robots/poses` (`struct:Pose3d[]`), `robots/teams` (`int[]`), `robots/<team>/confidence`, `cameras/<n>/status`, `latency_ms` | `router/status`, `uplink/status`, `clients/count`, `robots/<team>/link` |
+| `nt.publishes` | `robots/<team>/pose` (`struct:Pose3d`), `robots/poses` (`struct:Pose3d[]`), `robots/teams` (`int[]`), `robots/<team>/confidence`, `cameras/<n>/status`, `cameras/<n>/pose`, `calibration/version`, `field/tags`, `latency_ms` | `router/status`, `uplink/status`, `clients/count`, `robots/<team>/link` |
 | `streams` | `stitched` (top-down), `camera-<n>` (raw) | none |
-| `actions` | `calibrate-intrinsics`, `solve-extrinsics`, `start-recording` | `apply-network`, `backup-router`, `restore-router`, `test-uplink` |
+| `actions` | `calibrate-intrinsics`, `solve-extrinsics`, `accept-camera-pose`, `export-tag-layout`, `start-recording` | `apply-network`, `backup-router`, `restore-router`, `test-uplink` |
 | `ui.panels` | camera grid, calibration wizard | network map, client list |
