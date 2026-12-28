@@ -36,7 +36,7 @@ Commands shutdownWith(std::chrono::milliseconds deadline) {
 
 class SupervisorTest : public ::testing::Test {
  protected:
-  explicit SupervisorTest(Policy policy = {}) : sup(std::string("hello-field"), policy, time) {}
+  explicit SupervisorTest(Policy policy = {}) : sup(std::string("hellofield"), policy, time) {}
 
   // Takes the tool from stopped to running.
   void bringUp() {

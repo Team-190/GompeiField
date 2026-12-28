@@ -22,7 +22,7 @@ image=${GF_UBUNTU_IMAGE:-ubuntu:26.04}
   tar -C /src --exclude=./build --exclude=./dashboard/build --exclude=./dashboard/.dart_tool \
     --exclude="./.venv*" -cf - . | tar -xf -
   scripts/setup-ubuntu.sh --package $( [[ $DASHBOARD == ON ]] && echo --dashboard )
-  # The Python hello-field bundle and the Python tool runtime need it.
+  # The Python hellofield bundle and the Python tool runtime need it.
   scripts/setup-python.sh
   if [[ $DASHBOARD == ON ]]; then
     ver=$(jq -r .toolchain.flutter versions.json)

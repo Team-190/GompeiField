@@ -33,6 +33,6 @@ flutter test                                     # unit and widget tests
 ../scripts/test-dashboard-e2e.sh ../build/linux-debug   # against a real hub (needs the C++ build)
 ```
 
-The end-to-end test starts a hub with `hello-field` on a free port, sets a field password, and drives the app through connecting, panels, signing in, an action, config, logs, lifecycle, the field config and certificate changes. It runs headless under `xvfb-run` when it's installed (`GF_E2E_WINDOW=1` to watch it). `ctest` runs both when `flutter` is on `PATH` (`GOMPEIFIELD_DASHBOARD`).
+The end-to-end test starts a hub with `hellofield` on a free port, sets a field password, and drives the app through connecting, panels, signing in, an action, config, logs, lifecycle, the field config and certificate changes. It runs headless under `xvfb-run` when it's installed (`GF_E2E_WINDOW=1` to watch it). `ctest` runs both when `flutter` is on `PATH` (`GOMPEIFIELD_DASHBOARD`).
 
 Style: `dart format` (page width 120, in `analysis_options.yaml`) and `flutter analyze` with strict casts, inference and raw types.

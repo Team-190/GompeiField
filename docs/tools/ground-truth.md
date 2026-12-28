@@ -166,6 +166,12 @@ A slow background pass re-runs the full field solve at a low rate, a few times a
 
 **Limit:** a camera over the middle with no marks in view can only be checked while robots move through its overlaps. When the field is empty, it can't tell it was bumped until the next robot passes. Marks on central field elements make this window smaller.
 
+### OpenCV
+
+Ground Truth uses [OpenCV](https://opencv.org) (Apache 2.0) for the standard camera work: lens distortion, projection, ChArUco calibration, single-camera pose (PnP), and image reading, drawing and warping. It's WPILib's prebuilt package, pinned in `versions.json`. The rest of the code calls it through Ground Truth's own camera functions, which use Eigen types and store camera poses as camera → field. OpenCV's poses go the other way, so they're converted in one place.
+
+The field solve, tracking and re-localization are Ground Truth's own.
+
 ### Solver
 
 Ground Truth doesn't depend on TagSLAM itself, which is a ROS 2 package, because GompeiField tools don't run on ROS. It builds the same kind of problem directly in C++:
@@ -208,7 +214,7 @@ Key choices:
 
 ## Outputs
 
-NT4, under `/GompeiField/ground-truth/`:
+NT4, under `/GompeiField/groundtruth/`:
 
 | Topic | Type | Notes |
 |---|---|---|
@@ -226,7 +232,7 @@ NT4, under `/GompeiField/ground-truth/`:
 | `field/tag_ids` | `int[]` | Tag ID for each entry in `field/tags` |
 | `latency_ms` | `double` | Exposure → publish, rolling p95 |
 
-Media, advertised under `/GompeiField/ground-truth/streams/` using the [stream advertisement spec](../advantagescope-live-video.md#stream-advertisement-spec):
+Media, advertised under `/GompeiField/groundtruth/streams/` using the [stream advertisement spec](../advantagescope-live-video.md#stream-advertisement-spec):
 
 - `stitched`: top-down mosaic of the field from every camera's floor-plane warp, with optional overlays (robot outlines, team numbers, covariance ellipses).
 - `camera-<n>`: each camera's raw view, with optional detection overlays.

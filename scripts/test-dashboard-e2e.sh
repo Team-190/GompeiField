@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the dashboard's integration tests (dashboard/integration_test/) against
-# a real hub serving the C++ hello-field, on Linux. CI runs this under
+# a real hub serving the C++ hellofield, on Linux. CI runs this under
 # xvfb-run; on a desktop it opens a window for the run.
 #
 #   scripts/test-dashboard-e2e.sh <cmake build dir>    e.g. build/linux-debug
@@ -20,9 +20,9 @@ fi
 repo=$(cd "$(dirname "$0")/.." && pwd)
 build=$(cd "$1" && pwd)
 hub="$build/hub/gompeifieldd"
-tool="$build/tools/cpp/hello-field"
+tool="$build/tools/cpp/hellofield"
 [[ -x "$hub" ]] || { echo "no hub at $hub (build it first)" >&2; exit 1; }
-[[ -x "$tool/bin/hello-field" ]] || { echo "no hello-field at $tool (build it first)" >&2; exit 1; }
+[[ -x "$tool/bin/hellofield" ]] || { echo "no hellofield at $tool (build it first)" >&2; exit 1; }
 
 work=$(mktemp -d)
 hub_pid=""
@@ -37,7 +37,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$work/tools"
-cp -r "$tool" "$work/tools/hello-field"
+cp -r "$tool" "$work/tools/hellofield"
 password="dashboard-e2e-$RANDOM$RANDOM"
 printf '%s\n' "$password" | "$hub" set-password --data-dir "$work/data" >/dev/null
 

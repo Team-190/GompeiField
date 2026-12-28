@@ -473,9 +473,12 @@ int waitForTool(Api& api, const Options& options, const std::string& id, int sec
   return *outcome ? kExitOk : kExitFailed;
 }
 
+// False while the tool is on its way to another state.
 bool settled(const json& detail) {
+  const auto state = text(detail, "state");
   return !detail.get_value_or<bool>("upgrading", false) &&
-         !detail.get_value_or<bool>("on_probation", false) && text(detail, "state") != "starting";
+         !detail.get_value_or<bool>("on_probation", false) && state != "starting" &&
+         state != "registering" && state != "stopping";
 }
 
 int installBundle(Api& api, const Options& options, const std::string& file) {

@@ -17,10 +17,16 @@ if(CMAKE_VERSION VERSION_LESS GF_CMAKE_MIN)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS GF_GCC_MIN)
-  message(FATAL_ERROR "GCC ${GF_GCC_MIN}+ required (versions.json), found ${CMAKE_CXX_COMPILER_VERSION}")
+  message(
+    FATAL_ERROR
+    "GCC ${GF_GCC_MIN}+ required (versions.json), found ${CMAKE_CXX_COMPILER_VERSION}"
+  )
 endif()
 if(MSVC AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS GF_MSVC_MIN)
-  message(FATAL_ERROR "MSVC ${GF_MSVC_MIN}+ required (versions.json), found ${CMAKE_CXX_COMPILER_VERSION}")
+  message(
+    FATAL_ERROR
+    "MSVC ${GF_MSVC_MIN}+ required (versions.json), found ${CMAKE_CXX_COMPILER_VERSION}"
+  )
 endif()
 
 # gf_cpp_dep(<name>) sets GF_DEP_<name>_URL, _SHA256 and _VERSION.

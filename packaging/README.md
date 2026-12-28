@@ -7,7 +7,7 @@ Install packages for the hub and the dashboard, on each OS ([`CMakeLists.txt`](C
 | Hub: `gompeifieldd` as a service, the `gompeifield` CLI, WPILib and OpenSSL libraries, the first-party tools, the Python tool runtime | `gompeifield-hub_<version>_amd64.deb` | `gompeifield-hub-<version>-win64.msi` |
 | Dashboard: the Flutter app, for field laptops | `gompeifield-dashboard_<version>_amd64.deb` | `gompeifield-dashboard-<version>-win64.msi` |
 
-The hub and the dashboard are separate so a laptop can take the dashboard without a hub service. The packaged tool is the C++ `hello-field`. The Python one ships as a bundle, `hello-field-<version>-python.gftool`, to try `gompeifield tool install` with: it takes over from the C++ one until it's removed.
+The hub and the dashboard are separate so a laptop can take the dashboard without a hub service. The packaged tool is the C++ `hellofield`. The Python one ships as a bundle, `hellofield-<version>-python.gftool`, to try `gompeifield tool install` with: it takes over from the C++ one until it's removed.
 
 ## What the hub package sets up
 
@@ -41,11 +41,11 @@ On the hub machine it needs no flags: it reads the installed config for the port
 ```bash
 gompeifield status
 gompeifield tool list
-gompeifield tool restart hello-field     # asks for the field password
+gompeifield tool restart hellofield     # asks for the field password
 gompeifield field get > field.json
 gompeifield field set field.json
-gompeifield tool install /usr/lib/gompeifield/bundles/hello-field-0.1.0-python.gftool
-gompeifield tool rollback hello-field    # or: gompeifield tool remove hello-field
+gompeifield tool install /usr/lib/gompeifield/bundles/hellofield-0.1.0-python.gftool
+gompeifield tool rollback hellofield    # or: gompeifield tool remove hellofield
 gompeifield tool pack my-tool/           # makes my-tool-<version>.gftool (no hub needed)
 ```
 
@@ -73,7 +73,7 @@ cmake --preset windows-msvc-package; cmake --build --preset windows-msvc-package
 cpack --preset windows-hub; cpack --preset windows-dashboard
 ```
 
-Both need the Python SDK environment (`.venv/`): it builds the Python `hello-field` bundle and, at install time ([`python-runtime.cmake`](python-runtime.cmake)), fetches the Python tool runtime's wheels for the target Python (`versions.json` `hub_python`: 3.14, Ubuntu 26.04's). On Windows it also downloads python.org's embeddable build, checked against the pinned SHA-256, and removes its `._pth` file so Python honours the `PYTHONPATH` the hub sets.
+Both need the Python SDK environment (`.venv/`): it builds the Python `hellofield` bundle and, at install time ([`python-runtime.cmake`](python-runtime.cmake)), fetches the Python tool runtime's wheels for the target Python (`versions.json` `hub_python`: 3.14, Ubuntu 26.04's). On Windows it also downloads python.org's embeddable build, checked against the pinned SHA-256, and removes its `._pth` file so Python honours the `PYTHONPATH` the hub sets.
 
 ## Smoke tests
 
@@ -86,7 +86,7 @@ Each installs the packages on a clean machine, checks the service, the CLI and t
 | [`tests/smoke-msi.ps1`](tests/smoke-msi.ps1) `-HubMsi … [-DashboardMsi …]` | An administrator PowerShell on a clean Windows machine (a CI runner or a VM) |
 
 They check:
-- the service is enabled and running, and `hello-field` runs
+- the service is enabled and running, and `hellofield` runs
 - the CLI works, as root and as an ordinary user, by fingerprint too
 - `set-password`, a wrong password, and `stop`/`start`/`restart`
 - killing the hub's process leaves no tool behind, and the service manager restarts it

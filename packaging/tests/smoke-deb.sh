@@ -6,9 +6,9 @@
 #
 # Usage: packaging/tests/smoke-deb.sh <gompeifield-hub.deb> [<gompeifield-dashboard.deb>]
 #
-# Checks: the service starts and hello-field runs; the CLI works as root and
+# Checks: the service starts and hellofield runs; the CLI works as root and
 # as an ordinary user; set-password and a lifecycle change; the packaged
-# Python hello-field bundle installs over the C++ one and is removed; killing the hub
+# Python hellofield bundle installs over the C++ one and is removed; killing the hub
 # leaves no tool behind and systemd restarts it; a reinstall keeps the data and
 # an edited config; the dashboard installs with every library it needs and
 # starts; purge removes everything.
@@ -37,9 +37,9 @@ eventually() {
     sleep 1
   done
 }
-tool_state() { gompeifield --json tool list | grep -A6 '"id": "hello-field"' | sed -n 's/.*"state": "\([^"]*\)".*/\1/p'; }
+tool_state() { gompeifield --json tool list | grep -A6 '"id": "hellofield"' | sed -n 's/.*"state": "\([^"]*\)".*/\1/p'; }
 tool_running() { [[ $(tool_state) == running ]]; }
-hello_pids() { pgrep -u gompeifield -x hello-field || true; }
+hello_pids() { pgrep -u gompeifield -x hellofield || true; }
 
 step "install $(basename "$hub_deb")"
 apt-get install -y -q "$(realpath "$hub_deb")"
@@ -54,7 +54,7 @@ systemctl is-enabled --quiet gompeifieldd || fail "gompeifieldd isn't enabled"
 step "the CLI reaches the hub (root, local config and certificate)"
 eventually 30 gompeifield status || fail "gompeifield status"
 gompeifield status
-eventually 30 tool_running || fail "hello-field isn't running (state: $(tool_state))"
+eventually 30 tool_running || fail "hellofield isn't running (state: $(tool_state))"
 gompeifield tool list
 
 step "an ordinary user can read status too"
@@ -65,35 +65,35 @@ gompeifield --hub localhost --fingerprint "$fp" tool list >/dev/null || fail "--
 step "set a password, then a change that needs it"
 echo 'smoke-test-password' | gompeifieldd set-password
 [[ $(stat -c %U /var/lib/gompeifield/auth.json) == gompeifield ]] || fail "auth.json isn't the hub's"
-GOMPEIFIELD_PASSWORD=wrong-password gompeifield tool stop hello-field && fail "a wrong password worked"
-GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool restart hello-field || fail "restart"
-GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool stop hello-field || fail "stop"
-[[ -z $(hello_pids) ]] || fail "hello-field still running after stop"
-GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool start hello-field || fail "start"
+GOMPEIFIELD_PASSWORD=wrong-password gompeifield tool stop hellofield && fail "a wrong password worked"
+GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool restart hellofield || fail "restart"
+GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool stop hellofield || fail "stop"
+[[ -z $(hello_pids) ]] || fail "hellofield still running after stop"
+GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool start hellofield || fail "start"
 
-step "the Python runtime: the packaged hello-field bundle takes over, then goes"
-bundle=$(ls /usr/lib/gompeifield/bundles/hello-field-*-python.gftool) || fail "no hello-field bundle"
+step "the Python runtime: the packaged hellofield bundle takes over, then goes"
+bundle=$(ls /usr/lib/gompeifield/bundles/hellofield-*-python.gftool) || fail "no hellofield bundle"
 /usr/bin/python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/gompeifield/python"); import ntcore, websockets, gompeifield' ||
   fail "the packaged Python runtime doesn't import"
 out=$(GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool install "$bundle" 2>&1) || fail "tool install: $out"
-grep -q "hello-field: .* running (bundle)" <<<"$out" || fail "the bundle isn't running: $out"
-pgrep -u gompeifield -f 'hello_field\.py' >/dev/null || fail "no Python hello-field process"
-[[ -z $(hello_pids) ]] || fail "the C++ hello-field still runs beside the bundle"
-[[ -d /var/lib/gompeifield/bundles/hello-field ]] || fail "the bundle isn't in the data dir"
-out=$(GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool remove hello-field 2>&1) || fail "tool remove: $out"
-grep -q "hello-field: .* running (folder)" <<<"$out" || fail "the C++ hello-field didn't come back: $out"
-[[ -n $(hello_pids) ]] || fail "no C++ hello-field process after the remove"
+grep -q "hellofield: .* running (bundle)" <<<"$out" || fail "the bundle isn't running: $out"
+pgrep -u gompeifield -f 'hellofield\.py' >/dev/null || fail "no Python hellofield process"
+[[ -z $(hello_pids) ]] || fail "the C++ hellofield still runs beside the bundle"
+[[ -d /var/lib/gompeifield/bundles/hellofield ]] || fail "the bundle isn't in the data dir"
+out=$(GOMPEIFIELD_PASSWORD=smoke-test-password gompeifield tool remove hellofield 2>&1) || fail "tool remove: $out"
+grep -q "hellofield: .* running (folder)" <<<"$out" || fail "the C++ hellofield didn't come back: $out"
+[[ -n $(hello_pids) ]] || fail "no C++ hellofield process after the remove"
 
 step "killing the hub takes its tools with it, and systemd restarts it"
 old_hub=$(systemctl show -p MainPID --value gompeifieldd)
 old_tool=$(hello_pids)
-[[ -n $old_tool ]] || fail "hello-field has no process"
+[[ -n $old_tool ]] || fail "hellofield has no process"
 kill -KILL "$old_hub"
-eventually 15 bash -c "! kill -0 $old_tool 2>/dev/null" || fail "hello-field ($old_tool) outlived the hub"
+eventually 15 bash -c "! kill -0 $old_tool 2>/dev/null" || fail "hellofield ($old_tool) outlived the hub"
 eventually 30 bash -c "[[ \$(systemctl show -p MainPID --value gompeifieldd) != 0 && \$(systemctl show -p MainPID --value gompeifieldd) != $old_hub ]]" ||
   fail "systemd didn't restart the hub"
-eventually 30 tool_running || fail "hello-field didn't come back"
-[[ $(hello_pids | wc -l) == 1 ]] || fail "expected one hello-field, found: $(hello_pids | tr '\n' ' ')"
+eventually 30 tool_running || fail "hellofield didn't come back"
+[[ $(hello_pids | wc -l) == 1 ]] || fail "expected one hellofield, found: $(hello_pids | tr '\n' ' ')"
 
 step "reinstalling (as an upgrade does) keeps the data and config, and restarts the hub"
 echo '# edited by the smoke test' >>/etc/gompeifield/gompeifieldd.toml
@@ -102,13 +102,13 @@ apt-get install -y -q --reinstall -o Dpkg::Options::=--force-confold "$(realpath
 grep -q 'edited by the smoke test' /etc/gompeifield/gompeifieldd.toml || fail "the edited config was replaced"
 [[ -f /var/lib/gompeifield/auth.json ]] || fail "the password went away"
 eventually 30 bash -c "[[ \$(systemctl show -p MainPID --value gompeifieldd) != $before ]]" || fail "the hub wasn't restarted"
-eventually 30 tool_running || fail "hello-field after reinstall"
+eventually 30 tool_running || fail "hellofield after reinstall"
 
 step "a clean stop stops the tools"
 systemctl stop gompeifieldd
-[[ -z $(hello_pids) ]] || fail "hello-field still running after systemctl stop"
+[[ -z $(hello_pids) ]] || fail "hellofield still running after systemctl stop"
 systemctl start gompeifieldd
-eventually 30 tool_running || fail "hello-field after start"
+eventually 30 tool_running || fail "hellofield after start"
 
 if [[ -n $dashboard_deb ]]; then
   step "install $(basename "$dashboard_deb")"
@@ -143,7 +143,7 @@ for path in /usr/bin/gompeifieldd /usr/bin/gompeifield /usr/lib/gompeifield /etc
 done
 [[ $(systemctl show -p LoadState --value gompeifieldd) == not-found ]] || fail "the unit is still loaded"
 ! pgrep -x gompeifieldd >/dev/null || fail "gompeifieldd is still running"
-! pgrep -x hello-field >/dev/null || fail "hello-field is still running"
+! pgrep -x hellofield >/dev/null || fail "hellofield is still running"
 
 echo
 echo "smoke-deb: all checks passed"

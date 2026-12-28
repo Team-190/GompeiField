@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project(GompeiField
-  VERSION 0.1.0
-  DESCRIPTION "FRC field toolsuite: hub and tools"
-  LANGUAGES CXX)
+project(GompeiField VERSION 0.1.0 DESCRIPTION "FRC field toolsuite: hub and tools" LANGUAGES CXX)
 
 # Toolchain and dependency versions all come from versions.json.
 include(cmake/Versions.cmake)
@@ -23,14 +20,19 @@ include(cmake/CompilerWarnings.cmake)
 include(cmake/EmbedFile.cmake)
 include(cmake/Dependencies.cmake)
 
-set(GOMPEIFIELD_PYTHON AUTO CACHE STRING
-  "Python SDK tests and the Python hello-field: ON (required), OFF, or AUTO (when a suitable Python is found; see scripts/setup-python.sh)")
+set(
+  GOMPEIFIELD_PYTHON
+  AUTO
+  CACHE STRING
+  "Python SDK tests and the Python hellofield: ON (required), OFF, or AUTO (when a suitable Python is found; see scripts/setup-python.sh)"
+)
 set_property(CACHE GOMPEIFIELD_PYTHON PROPERTY STRINGS AUTO ON OFF)
 
 add_subdirectory(common)
 add_subdirectory(hub)
 add_subdirectory(sdk/cpp)
-add_subdirectory(tools/hello-field)
+add_subdirectory(tools/hellofield)
+add_subdirectory(tools/groundtruth)
 if(NOT GOMPEIFIELD_PYTHON STREQUAL "OFF")
   add_subdirectory(sdk/python)
 else()

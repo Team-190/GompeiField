@@ -22,17 +22,17 @@ TEST(DependencyOrder, IndependentToolsStartInIdOrder) {
 
 TEST(DependencyOrder, DependenciesStartFirst) {
   const auto result = orderByDependencies({
-      {"ground-truth", {"field-radio", "time-sync"}},
-      {"field-radio", {}},
-      {"time-sync", {"field-radio"}},
-      {"hello-field", {}},
+      {"groundtruth", {"fieldradio", "timesync"}},
+      {"fieldradio", {}},
+      {"timesync", {"fieldradio"}},
+      {"hellofield", {}},
   });
   ASSERT_TRUE(result.ok()) << result.describe();
-  EXPECT_EQ(result.order, (Ids{"field-radio", "hello-field", "time-sync", "ground-truth"}));
+  EXPECT_EQ(result.order, (Ids{"fieldradio", "hellofield", "timesync", "groundtruth"}));
 }
 
 TEST(DependencyOrder, MissingDependency) {
-  const auto result = orderByDependencies({{"ground-truth", {"cameras"}}});
+  const auto result = orderByDependencies({{"groundtruth", {"cameras"}}});
   EXPECT_FALSE(result.ok());
   ASSERT_EQ(result.missing.size(), 1U);
   EXPECT_EQ(result.missing[0].second, "cameras");

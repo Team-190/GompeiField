@@ -18,7 +18,7 @@ AdvantageScope's live mode connects to an NT4 server and already shows live data
 
 A small, versioned convention that any NT4 publisher can follow. One topic per stream:
 
-- **Topic:** `<any prefix>/streams/<name>`, e.g. `/GompeiField/ground-truth/streams/stitched`
+- **Topic:** `<any prefix>/streams/<name>`, e.g. `/GompeiField/groundtruth/streams/stitched`
 - **Type:** `json`
 - **Value:**
 

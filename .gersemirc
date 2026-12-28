@@ -1,0 +1,5 @@
+# Formatting for CMake files (gersemi, versions.json tools.gersemi), like
+# .clang-format for C++. Fix with: gersemi -i <files>
+definitions: [./cmake]
+indent: 2
+line_length: 100

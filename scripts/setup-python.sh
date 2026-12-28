@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Makes .venv/ with the Python SDK (editable) and its test dependencies, at the
 # pins in sdk/python/pyproject.toml (which follow versions.json; a test checks).
-# CMake uses .venv/ for the Python SDK tests and the Python hello-field.
+# CMake uses .venv/ for the Python SDK tests and the Python hellofield.
 #
 #   scripts/setup-python.sh            # uses python3
 #   PYTHON=python3.13 scripts/setup-python.sh

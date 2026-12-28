@@ -21,12 +21,12 @@ lint ──▶ build (matrix) ──▶ unit (matrix) ──▶ contract ──�
 
 | Job | Ubuntu 26.04 | Windows | Notes |
 |---|---|---|---|
-| `lint` | ✓ | | `clang-format`, `clang-tidy`, `ruff`, `mypy`, `dart format` and `flutter analyze` (dashboard), markdown link check, manifest/schema validation |
+| `lint` | ✓ | | `clang-format`, `gersemi` (CMake format), `clang-tidy`, `ruff`, `mypy`, `dart format` and `flutter analyze` (dashboard), markdown link check, manifest/schema validation |
 | `build` | ✓ | ✓ | CMake presets for Debug, plus Release with sanitizers (ASan/UBSan on Linux). Python wheels, and the dashboard app for Linux and Windows (`flutter build`) |
 | `unit` | ✓ | ✓ | GoogleTest, pytest, `flutter test`. Coverage uploaded from the Linux job |
 | `contract` | ✓ | | OpenAPI conformance, manifest ↔ NT topic checks, stream spec checks |
 | `integration` | ✓ | ✓ | Real hub plus tools in processes. The Linux-only parts are marked below |
-| `package-smoke` | ✓ | ✓ | Build the `.deb`s and the MSIs (`package-linux`, `package-windows`), then install them on a clean machine: an Ubuntu 26.04 container with systemd as PID 1, a fresh Windows runner. Checks the service, `hello-field`, the CLI, a killed hub taking its tools with it and coming back, the dashboard starting, and a clean uninstall (`packaging/tests/`) |
+| `package-smoke` | ✓ | ✓ | Build the `.deb`s and the MSIs (`package-linux`, `package-windows`), then install them on a clean machine: an Ubuntu 26.04 container with systemd as PID 1, a fresh Windows runner. Checks the service, `hellofield`, the CLI, a killed hub taking its tools with it and coming back, the dashboard starting, and a clean uninstall (`packaging/tests/`) |
 | `nightly-datasets` | ✓ | | Full Ground Truth dataset replay, and the longer soak tests |
 | `hil` (manual or nightly) | self-hosted | self-hosted | Real cameras, V2 radio and OpenWrt router. Never a required check |
 
@@ -65,7 +65,7 @@ These catch the places where two parts disagree:
 - **Manifest against runtime.** For every tool in the repo: start it under the hub, collect the NT topics it actually publishes and the streams it advertises, and fail if they differ from the manifest.
 - **Stream spec.** Every advertised stream parses with the reference parser used by the AdvantageScope tab.
 
-What runs now (`ctest -L contract`): `tests/contract/` installs each build of `hello-field` (C++ and Python) under the real `gompeifieldd`, over HTTPS, and checks the same things for both. It reaches `running`; the NT topics under `/GompeiField/hello-field/` are exactly the manifest's, with their struct schemas; it publishes at the configured rate and follows a config change without restarting; the hub rejects a config that fails the schema; `reset-counter` works through the API; and `stop` ends it with exit code 0 on the shutdown message. Each SDK also has its own suite against its fake hub (`ctest -L sdk`), which fails on anything the fake hub lists in `problems`.
+What runs now (`ctest -L contract`): `tests/contract/` installs each build of `hellofield` (C++ and Python) under the real `gompeifieldd`, over HTTPS, and checks the same things for both. It reaches `running`; the NT topics under `/GompeiField/hellofield/` are exactly the manifest's, with their struct schemas; it publishes at the configured rate and follows a config change without restarting; the hub rejects a config that fails the schema; `reset-counter` works through the API; and `stop` ends it with exit code 0 on the shutdown message. Each SDK also has its own suite against its fake hub (`ctest -L sdk`), which fails on anything the fake hub lists in `problems`.
 
 OpenAPI conformance (`ctest -L conformance`, Linux): [`tests/conformance/`](../tests/conformance/README.md) runs a probe tool, written from the spec without an SDK, under the real hub and under both fake hubs. Against the real hub, every HTTP response and WebSocket message is checked against `api/openapi.yaml`, and the run fails if a status the spec documents was never produced. Each fake must send only messages in the spec, shaped like the real hub's, and must report every message the spec forbids. Not yet: streams.
 
@@ -75,9 +75,9 @@ Integration tests run the real hub binary and real tool processes, on both OSes 
 
 ### Hub and SDK
 
-With the hub plus `hello-field` (C++ and Python) plus test tools that misbehave on purpose:
+With the hub plus `hellofield` (C++ and Python) plus test tools that misbehave on purpose:
 
-The hub half of this list runs now: `hub/tests/integration/` starts the real `gompeifieldd` against copies of `gf-test-tool`, a C++ tool with `--mode normal|crash|hang|ignore-shutdown|no-register|bad-sha`, and drives it over HTTP, WebSocket and NT4 (`ctest --preset linux-debug -L integration`). They run over HTTPS with the hub's own certificate, and also check fingerprint reporting, operator-supplied certificates, a mismatched key, untrusting clients and `--no-tls`. `cli.gompeifield` runs the hub from a config file, checks systemd's notify messages, and drives every `gompeifield` CLI command against it. `hello-field` and the SDKs are covered by the contract tests above. A hub killed under its service manager, and coming back, is covered by the package smoke tests. Tool bundles: `hub/tests/bundle_test.cpp` unpacks and refuses hand-made zips (unsafe names, symlinks, case clashes, sizes) and tests the version store; `hub/tests/integration/bundle_integration_test.cpp` installs, upgrades, rolls back (on its own after a crash, a missed registration or a config the upgrade set aside, and by request), removes, and restarts the hub over bundles built with `bundle::pack`; the contract tests install the Python `hello-field` bundle over the C++ one and remove it; `cli.gompeifield` packs, installs, rolls back and removes with the CLI; the package smoke tests install the packaged Python bundle on a clean machine.
+The hub half of this list runs now: `hub/tests/integration/` starts the real `gompeifieldd` against copies of `gf-test-tool`, a C++ tool with `--mode normal|crash|hang|ignore-shutdown|no-register|bad-sha`, and drives it over HTTP, WebSocket and NT4 (`ctest --preset linux-debug -L integration`). They run over HTTPS with the hub's own certificate, and also check fingerprint reporting, operator-supplied certificates, a mismatched key, untrusting clients and `--no-tls`. `cli.gompeifield` runs the hub from a config file, checks systemd's notify messages, and drives every `gompeifield` CLI command against it. `hellofield` and the SDKs are covered by the contract tests above. A hub killed under its service manager, and coming back, is covered by the package smoke tests. Tool bundles: `hub/tests/bundle_test.cpp` unpacks and refuses hand-made zips (unsafe names, symlinks, case clashes, sizes) and tests the version store; `hub/tests/integration/bundle_integration_test.cpp` installs, upgrades, rolls back (on its own after a crash, a missed registration or a config the upgrade set aside, and by request), removes, and restarts the hub over bundles built with `bundle::pack`; the contract tests install the Python `hellofield` bundle over the C++ one and remove it; `cli.gompeifield` packs, installs, rolls back and removes with the CLI; the package smoke tests install the packaged Python bundle on a clean machine.
 
 - registration, config delivery and live config change
 - an action called from the API reaches the tool, and the result comes back
@@ -121,7 +121,7 @@ The hub half of this list runs now: `hub/tests/integration/` starts the real `go
 
 ### Dashboard and AdvantageScope tab
 
-- The dashboard app against a real hub running `hello-field` (`dashboard/integration_test`, run by `scripts/test-dashboard-e2e.sh`, headless under Xvfb; ctest `dashboard-e2e`): trusting the hub's certificate, the tool list, a panel's live NT4 values, signing in (wrong password first), an action, a config form with local checks and a save, logs, stop and start, the field config, reconnecting to a pinned hub, and refusing a changed certificate until the operator accepts it. Linux only; on Windows CI builds the app and runs its unit tests. Stream preview comes with Ground Truth.
+- The dashboard app against a real hub running `hellofield` (`dashboard/integration_test`, run by `scripts/test-dashboard-e2e.sh`, headless under Xvfb; ctest `dashboard-e2e`): trusting the hub's certificate, the tool list, a panel's live NT4 values, signing in (wrong password first), an action, a config form with local checks and a save, logs, stop and start, the field config, reconnecting to a pinned hub, and refusing a changed certificate until the operator accepts it. Linux only; on Windows CI builds the app and runs its unit tests. Stream preview comes with Ground Truth.
 - Electron/Playwright tests for the Live Video tab against a mock stream server (MJPEG and H.264 sources), in our AdvantageScope fork's CI until the tab is upstreamed.
 
 ## Soak and performance

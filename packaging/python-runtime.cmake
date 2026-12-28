@@ -25,8 +25,11 @@ set(_site "${_root}/${GF_PY_SITE}")
 string(REPLACE "." "" _abi "cp${GF_PY_VERSION}")
 
 if(NOT GF_PY_BUILD_PYTHON)
-  message(FATAL_ERROR "packaging the hub needs a Python with pip to fetch the Python tool runtime "
-    "(scripts/setup-python.sh, or GF_PYTHON)")
+  message(
+    FATAL_ERROR
+    "packaging the hub needs a Python with pip to fetch the Python tool runtime "
+    "(scripts/setup-python.sh, or GF_PYTHON)"
+  )
 endif()
 
 if(GF_PY_TARGET STREQUAL "windows")
@@ -41,8 +44,13 @@ if(GF_PY_TARGET STREQUAL "windows")
   endif()
   if(NOT _have)
     message(STATUS "Downloading ${GF_PY_EMBED_URL}")
-    file(DOWNLOAD "${GF_PY_EMBED_URL}" "${_zip}" EXPECTED_HASH SHA256=${GF_PY_EMBED_SHA256}
-      TLS_VERIFY ON STATUS _status)
+    file(
+      DOWNLOAD "${GF_PY_EMBED_URL}"
+      "${_zip}"
+      EXPECTED_HASH SHA256=${GF_PY_EMBED_SHA256}
+      TLS_VERIFY ON
+      STATUS _status
+    )
     list(GET _status 0 _code)
     if(NOT _code EQUAL 0)
       message(FATAL_ERROR "downloading ${GF_PY_EMBED_URL}: ${_status}")
@@ -64,23 +72,41 @@ else()
   # it's given.
   string(REPLACE "." ";" _glibc "${GF_PY_GLIBC}")
   list(GET _glibc 1 _glibc_minor)
-  set(_platforms --platform manylinux1_x86_64 --platform manylinux2010_x86_64
-    --platform manylinux2014_x86_64)
+  set(
+    _platforms
+    --platform
+    manylinux1_x86_64
+    --platform
+    manylinux2010_x86_64
+    --platform
+    manylinux2014_x86_64
+  )
   foreach(_minor RANGE 5 ${_glibc_minor})
     list(APPEND _platforms --platform "manylinux_2_${_minor}_x86_64")
   endforeach()
 endif()
 
 file(REMOVE_RECURSE "${_site}")
-message(STATUS "Installing the Python tool runtime (${GF_PY_REQUIREMENTS}) for Python "
-  "${GF_PY_VERSION} into ${_site}")
+message(
+  STATUS
+  "Installing the Python tool runtime (${GF_PY_REQUIREMENTS}) for Python "
+  "${GF_PY_VERSION} into ${_site}"
+)
 execute_process(
-  COMMAND "${GF_PY_BUILD_PYTHON}" -m pip install --quiet --no-input --disable-pip-version-check
-    --no-compile --target "${_site}" --only-binary=:all: --implementation cp
-    --python-version "${GF_PY_VERSION}" --abi "${_abi}" ${_platforms} ${GF_PY_REQUIREMENTS}
-  COMMAND_ERROR_IS_FATAL ANY)
+  COMMAND
+    "${GF_PY_BUILD_PYTHON}" -m pip install --quiet --no-input --disable-pip-version-check
+    --no-compile --target "${_site}" --only-binary=:all: --implementation cp --python-version
+    "${GF_PY_VERSION}" --abi "${_abi}" ${_platforms} ${GF_PY_REQUIREMENTS}
+  COMMAND_ERROR_IS_FATAL ANY
+)
 # Console scripts pip wrote for the build machine's Python: not used, and their
 # #! lines point at it.
 file(REMOVE_RECURSE "${_site}/bin" "${_site}/Scripts")
-file(COPY "${GF_PY_SDK_SRC}/gompeifield" DESTINATION "${_site}"
-  PATTERN "__pycache__" EXCLUDE PATTERN "*.pyc" EXCLUDE)
+file(
+  COPY "${GF_PY_SDK_SRC}/gompeifield"
+  DESTINATION "${_site}"
+  PATTERN "__pycache__"
+  EXCLUDE
+  PATTERN "*.pyc"
+  EXCLUDE
+)

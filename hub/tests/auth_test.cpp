@@ -50,12 +50,12 @@ TEST(SessionStore, CreatesChecksRevokesAndExpires) {
 
 TEST(ToolTokens, OneLiveTokenPerTool) {
   ToolTokens tokens;
-  const auto first = tokens.issue("hello-field");
-  EXPECT_EQ(tokens.toolFor(first), "hello-field");
-  const auto second = tokens.issue("hello-field");
+  const auto first = tokens.issue("hellofield");
+  EXPECT_EQ(tokens.toolFor(first), "hellofield");
+  const auto second = tokens.issue("hellofield");
   EXPECT_FALSE(tokens.toolFor(first).has_value());
-  EXPECT_EQ(tokens.toolFor(second), "hello-field");
-  tokens.revoke("hello-field");
+  EXPECT_EQ(tokens.toolFor(second), "hellofield");
+  tokens.revoke("hellofield");
   EXPECT_FALSE(tokens.toolFor(second).has_value());
   EXPECT_FALSE(tokens.toolFor("").has_value());
 }

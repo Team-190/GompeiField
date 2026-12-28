@@ -55,19 +55,19 @@ bool hasIssue(const LoadResult& result, std::string_view pathPrefix, std::string
 std::string dump(const LoadResult& result) { return result.describe("manifest"); }
 
 TEST(Manifest, LoadsHelloField) {
-  const auto result = loader().loadFile(GF_SOURCE_DIR "/tools/hello-field/gompeifield-tool.toml");
+  const auto result = loader().loadFile(GF_SOURCE_DIR "/tools/hellofield/gompeifield-tool.toml");
   ASSERT_TRUE(result.ok()) << dump(result);
   const auto& m = *result.manifest;
-  EXPECT_EQ(m.id, "hello-field");
+  EXPECT_EQ(m.id, "hellofield");
   EXPECT_EQ(m.version, "0.1.0");
   EXPECT_EQ(m.sdkVersion, "1");
   EXPECT_EQ(m.platforms.size(), 2U);
-  EXPECT_EQ(m.entrypoints.at("windows-x86_64"), "bin/hello-field.exe");
+  EXPECT_EQ(m.entrypoints.at("windows-x86_64"), "bin/hellofield.exe");
   EXPECT_EQ(m.startupTimeout, milliseconds{15'000});
   EXPECT_EQ(m.shutdownTimeout, milliseconds{5'000});
   EXPECT_EQ(m.restart, RestartPolicy::kOnFailure);
   ASSERT_EQ(m.publishes.size(), 2U);
-  EXPECT_EQ(resolveTopic(m, m.publishes[1]), "/GompeiField/hello-field/pose");
+  EXPECT_EQ(resolveTopic(m, m.publishes[1]), "/GompeiField/hellofield/pose");
   EXPECT_EQ(m.publishes[1].type, "struct:Pose2d");
   ASSERT_EQ(m.subscribes.size(), 1U);
   EXPECT_EQ(resolveTopic(m, m.subscribes[0]), "/GompeiField/hub/field/version");
@@ -93,7 +93,7 @@ restart = "always"
 )";
   parts.extra = R"(
 [requires]
-depends_on = ["field-radio"]
+depends_on = ["fieldradio"]
 )";
   const auto result = load(parts);
   ASSERT_TRUE(result.ok()) << dump(result);
@@ -101,7 +101,7 @@ depends_on = ["field-radio"]
   EXPECT_EQ(result.manifest->startupTimeout, milliseconds{30'000});
   EXPECT_EQ(result.manifest->shutdownTimeout, milliseconds{500});
   EXPECT_EQ(result.manifest->restart, RestartPolicy::kAlways);
-  EXPECT_EQ(result.manifest->dependsOn, std::vector<std::string>{"field-radio"});
+  EXPECT_EQ(result.manifest->dependsOn, std::vector<std::string>{"fieldradio"});
 }
 
 TEST(Manifest, MissingFileIsAnIssue) {

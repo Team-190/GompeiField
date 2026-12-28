@@ -1,5 +1,5 @@
-# hello-field: the example tool and main contract-test target, written twice
-# against this one manifest: cpp/main.cpp (C++ SDK) and python/hello_field.py
+# hellofield: the example tool and main contract-test target, written twice
+# against this one manifest: cpp/main.cpp (C++ SDK) and python/hellofield.py
 # (Python SDK). See docs/TOOL-SDK.md.
 #
 # Not here yet: [[streams]] (needs the live video work, Stage 2). It comes
@@ -7,7 +7,7 @@
 # really serves.
 
 [tool]
-id          = "hello-field"
+id          = "hellofield"
 name        = "Hello Field"
 version     = "0.1.0"
 sdk_version = "1"
@@ -17,8 +17,8 @@ authors     = ["Team 190"]
 
 [run]
 platforms   = ["linux-x86_64", "windows-x86_64"]
-entrypoint.linux-x86_64   = "bin/hello-field"
-entrypoint.windows-x86_64 = "bin/hello-field.exe"
+entrypoint.linux-x86_64   = "bin/hellofield"
+entrypoint.windows-x86_64 = "bin/hellofield.exe"
 args             = []
 startup_timeout  = "15s"
 shutdown_timeout = "5s"

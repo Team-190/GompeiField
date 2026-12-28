@@ -70,12 +70,12 @@ void main() {
         null,
         {'set-cookie': 'gf_session=abc123; HttpOnly; SameSite=Strict; Path=/'},
       );
-      hub.routes['POST /api/v1/tools/hello-field/restart'] = (202, {'accepted': true}, const {});
+      hub.routes['POST /api/v1/tools/hellofield/restart'] = (202, {'accepted': true}, const {});
       hub.routes['DELETE /api/v1/session'] = (204, null, {'set-cookie': 'gf_session=; Max-Age=0; Path=/'});
       await api.login('pw');
       expect(jsonDecode(hub.requests.last.$4), {'password': 'pw'});
       expect(api.hasSession, isTrue);
-      await api.lifecycle('hello-field', Lifecycle.restart);
+      await api.lifecycle('hellofield', Lifecycle.restart);
       expect(hub.requests.last.$3['cookie'], 'gf_session=abc123');
       await api.logout();
       expect(api.hasSession, isFalse);
@@ -127,10 +127,10 @@ void main() {
         ],
         const {},
       );
-      hub.routes['GET /api/v1/tools/hello-field'] = (
+      hub.routes['GET /api/v1/tools/hellofield'] = (
         200,
         {
-          'id': 'hello-field',
+          'id': 'hellofield',
           'name': 'Hello Field',
           'version': '0.1.0',
           'state': 'running',
@@ -153,7 +153,7 @@ void main() {
             'nt': {
               'publishes': [
                 {'topic': 'counter', 'type': 'int'},
-                {'topic': '/GompeiField/hello-field/pose', 'type': 'struct:Pose2d'},
+                {'topic': '/GompeiField/hellofield/pose', 'type': 'struct:Pose2d'},
               ],
             },
             'ui': {
@@ -173,7 +173,7 @@ void main() {
         },
         const {},
       );
-      hub.routes['GET /api/v1/tools/hello-field/logs'] = (
+      hub.routes['GET /api/v1/tools/hellofield/logs'] = (
         200,
         [
           {
@@ -191,13 +191,13 @@ void main() {
       expect(tools.map((t) => (t.id, t.state)), [('a', ToolState.configError), ('b', ToolState.unknown)]);
       expect((tools.first.reason, tools.first.restartsInWindow), ('bad', 2));
 
-      final detail = await api.tool('hello-field');
+      final detail = await api.tool('hellofield');
       expect((detail.pid, detail.description), (42, 'hi'));
       expect(detail.actions.map((a) => (a.id, a.hasParams, a.confirm)), [
         ('reset-counter', false, false),
         ('go', true, true),
       ]);
-      expect(detail.resolveTopic('counter'), '/GompeiField/hello-field/counter');
+      expect(detail.resolveTopic('counter'), '/GompeiField/hellofield/counter');
       expect(detail.typeOf('pose'), 'struct:Pose2d');
       final panel = detail.panels.single;
       expect(panel.widgets.map((w) => w.kind), [
@@ -206,8 +206,8 @@ void main() {
       ], reason: 'unknown kinds are skipped');
       expect((panel.widgets[1].windowS, panel.widgets[1].width, panel.widgets[0].unit), (20.0, 2, 'ticks'));
 
-      final logs = await api.logs('hello-field', limit: 5, level: LogLevel.warn);
-      expect(hub.requests.last.$2, '/api/v1/tools/hello-field/logs?limit=5&level=warn');
+      final logs = await api.logs('hellofield', limit: 5, level: LogLevel.warn);
+      expect(hub.requests.last.$2, '/api/v1/tools/hellofield/logs?limit=5&level=warn');
       expect((logs.single.level, logs.single.stream), (LogLevel.warn, 'stderr'));
       expect(logs.single.fields, {'k': 1});
     });
@@ -218,12 +218,12 @@ void main() {
         {
           'version': '0.2.0',
           'replaces': '0.1.0',
-          'tool': {'id': 'hello-field', 'name': 'Hello', 'version': '0.1.0', 'state': 'running', 'source': 'folder'},
+          'tool': {'id': 'hellofield', 'name': 'Hello', 'version': '0.1.0', 'state': 'running', 'source': 'folder'},
         },
         const {},
       );
       final result = await api.install([0x50, 0x4b, 3, 4]);
-      expect((result.id, result.version, result.replaces), ('hello-field', '0.2.0', '0.1.0'));
+      expect((result.id, result.version, result.replaces), ('hellofield', '0.2.0', '0.1.0'));
       expect(hub.requests.last.$3['content-type'], 'application/octet-stream');
       expect(hub.requests.last.$4, utf8.decode([0x50, 0x4b, 3, 4]));
 

@@ -4,7 +4,7 @@
 # on NixOS. Needs root (run with sudo, or as root in a container).
 #
 # Usage: scripts/setup-ubuntu.sh [--lint] [--dashboard] [--package]
-#   --lint       also install the lint tools (clang-format, validators, actionlint)
+#   --lint       also install the lint tools (clang-format, gersemi, validators, actionlint)
 #   --dashboard  also install what the Flutter dashboard needs to build and
 #                test on Linux (GTK, clang, Xvfb). Flutter itself comes from
 #                https://docs.flutter.dev/install (CI: subosito/flutter-action),
@@ -73,13 +73,17 @@ if [[ $LINT == 1 ]]; then
     $SUDO apt-get install -y -q --no-install-recommends clang-format
   fi
 
-  # Python validators in their own venv, pinned to the versions.json series.
+  # Python validators, pinned to the versions.json series, and the CMake
+  # formatter, at the exact version (formatting changes between releases), in
+  # their own venv.
   python3 -m venv .venv-lint
   .venv-lint/bin/pip install -q \
     "check-jsonschema~=$(ver '.python_deps["check-jsonschema"]').0" \
-    "openapi-spec-validator~=$(ver '.python_deps["openapi-spec-validator"]').0"
+    "openapi-spec-validator~=$(ver '.python_deps["openapi-spec-validator"]').0" \
+    "gersemi==$(ver .tools.gersemi)"
   $SUDO ln -sf "$PWD/.venv-lint/bin/check-jsonschema" /usr/local/bin/check-jsonschema
   $SUDO ln -sf "$PWD/.venv-lint/bin/openapi-spec-validator" /usr/local/bin/openapi-spec-validator
+  $SUDO ln -sf "$PWD/.venv-lint/bin/gersemi" /usr/local/bin/gersemi
 
   # actionlint: official release binary, at the pinned version.
   al=$(ver .tools.actionlint)

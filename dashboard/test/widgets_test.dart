@@ -157,7 +157,7 @@ void main() {
     final connection = offlineConnection(nt: nt);
     addTearDown(connection.dispose);
     final tool = ToolDetail.parse({
-      'id': 'hello-field',
+      'id': 'hellofield',
       'name': 'Hello Field',
       'version': '0.1.0',
       'state': 'running',
@@ -206,9 +206,9 @@ void main() {
           if ((m as Map)['method'] == 'subscribe') ...((m['params'] as Map)['topics'] as List),
     ];
     expect(subscribed.toSet(), {
-      '/GompeiField/hello-field/counter',
-      '/GompeiField/hello-field/ok',
-      '/GompeiField/hello-field/pose',
+      '/GompeiField/hellofield/counter',
+      '/GompeiField/hellofield/ok',
+      '/GompeiField/hellofield/pose',
     });
     expect(find.text('—'), findsNWidgets(3));
 
@@ -218,7 +218,7 @@ void main() {
           for (final (i, name) in ['counter', 'ok', 'pose'].indexed)
             {
               'method': 'announce',
-              'params': {'name': '/GompeiField/hello-field/$name', 'id': i + 1, 'type': 'x'},
+              'params': {'name': '/GompeiField/hellofield/$name', 'id': i + 1, 'type': 'x'},
             },
         ]),
       );

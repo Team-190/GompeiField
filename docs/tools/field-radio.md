@@ -125,7 +125,7 @@ The Field Radio tool runs under the hub like any other tool (see the [manifest t
 - **Declarative config:** the tool's config (teams, profile, SSIDs, uplink mode) is the single source of truth. The tool turns it into OpenWrt UCI (`network`, `wireless`, `dhcp`, `firewall`, `travelmate`), shows the diff, and applies it with `apply-network`.
 - **Management API:** ubus JSON-RPC over HTTPS (`uhttpd-mod-ubus` + `rpcd`), using a dedicated router user with an rpcd ACL limited to what the tool needs. SSH + UCI is the fallback. Router credentials sit in the hub's secret store, and the tool config holds only a reference to them.
 - **Safe apply:** OpenWrt's apply-with-rollback (`uci apply` with a timeout and confirm). If the tool can't reach the router after an apply, the router rolls back by itself.
-- **Monitoring:** router up/down, uplink state and throughput, client count per SSID, and robot reachability (ping `10.TE.AM.1` and `.2`). All of it goes to NT4 under `/GompeiField/field-radio/…` and to the dashboard network map.
+- **Monitoring:** router up/down, uplink state and throughput, client count per SSID, and robot reachability (ping `10.TE.AM.1` and `.2`). All of it goes to NT4 under `/GompeiField/fieldradio/…` and to the dashboard network map.
 - **V2:** the tool **can't configure** the V2. It monitors the V2 (ping, link state, anything from open question 4), and the dashboard links to the official FRC radio configuration utility with the settings the field needs.
 - **Backup and restore:** `backup-router` saves a full `sysupgrade` backup plus the rendered UCI. `restore-router` puts back a known-good state.
 

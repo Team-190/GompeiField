@@ -9,7 +9,7 @@ On a practice field, a laptop on the people SSID can run the Driver Station agai
 ## Deliverables
 
 - Hardware: the reference OpenWrt router chosen and documented, plus a parts list (router, V2, PoE wall adapter, cables)
-- `tools/field-radio/`: config schema, config → UCI renderer, ubus JSON-RPC client (with an SSH/UCI fallback), apply with rollback, monitoring, backup and restore, dashboard panels (network map, clients)
+- `tools/fieldradio/`: config schema, config → UCI renderer, ubus JSON-RPC client (with an SSH/UCI fallback), apply with rollback, monitoring, backup and restore, dashboard panels (network map, clients)
 - Profile A (one team). Profile B (several teams) if open question 1 allows it
 - `testing/netns/`: the QEMU OpenWrt + network namespace harness, with the CI job
 - A setup guide: router from factory to managed by GompeiField, and V2 settings applied with the official config utility

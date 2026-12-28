@@ -26,7 +26,7 @@ Non-goals: replacing the official FRC Field Management System (FMS), running at 
   robot code     ──▶ └──────┬───────────────────────────┬─────────────────────────────────┘
                             │ spawns + supervises        │ spawns + supervises
                      ┌──────▼──────┐              ┌──────▼──────┐
-                     │ ground-truth│              │ field-radio │   … third-party tools
+                     │ groundtruth │              │ fieldradio  │   … third-party tools
                      │  (process)  │              │  (process)  │
                      └─────────────┘              └─────────────┘
                      NT4 client + Control API client (via the SDK)
@@ -87,7 +87,7 @@ The hub runs the one NT4 server on the field network (default port 5810), using 
 - Each tool publishes under `/GompeiField/<tool-id>/…` and must declare its topics in its manifest. The contract tests check that the declared and published topics match.
 - The hub publishes `/GompeiField/hub/…`: tool states, field config version, and server time.
 - Poses, transforms and similar values use WPILib struct types (`Pose2d`, `Pose3d`, struct arrays) so AdvantageScope's 2D/3D field tabs work with no changes.
-- Robot code can connect to the hub's server as a client. A practice robot can also subscribe to `/GompeiField/ground-truth/…` and log ground truth next to its own odometry.
+- Robot code can connect to the hub's server as a client. A practice robot can also subscribe to `/GompeiField/groundtruth/…` and log ground truth next to its own odometry.
 
 ### Media side channels
 

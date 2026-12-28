@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gompeifield_dashboard/src/forms/model.dart';
 
-// tools/hello-field/config.schema.json
+// tools/hellofield/config.schema.json
 const helloField = <String, Object?>{
   'type': 'object',
   'additionalProperties': false,

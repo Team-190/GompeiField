@@ -1,7 +1,7 @@
 # GompeiField CI (docs/TESTING-AND-CI.md): lint, then build and test on
 # Ubuntu 26.04 and Windows. ctest runs everything: unit tests, both SDKs (the
 # Python one needs .venv/, made by scripts/setup-python), the hub integration
-# tests, the hello-field contract tests, and the OpenAPI conformance tests
+# tests, the hellofield contract tests, and the OpenAPI conformance tests
 # (Linux; tests/conformance). The dashboard (a Flutter app,
 # decision D4) has its own jobs, so the C++ matrix doesn't need Flutter.
 # Packaging: the .deb and MSI packages are built, then installed, exercised
@@ -33,6 +33,9 @@ jobs:
       - name: clang-format
         run: |
           find common hub sdk tests tools \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
+      - name: gersemi (CMake format)
+        # Not dashboard/: Flutter generates its CMake files.
+        run: gersemi --check --diff CMakeLists.txt cmake common hub packaging sdk tests tools
       - name: Markdown links
         run: scripts/check-links.sh
       - name: JSON Schemas are valid 2020-12 schemas
@@ -111,10 +114,10 @@ jobs:
       - name: Build (release)
         working-directory: dashboard
         run: flutter build linux --release
-      - name: Build the hub and hello-field
+      - name: Build the hub and hellofield
         run: |
           cmake --preset linux-debug -DGOMPEIFIELD_PYTHON=OFF -DGOMPEIFIELD_DASHBOARD=ON
-          cmake --build --preset linux-debug --target gompeifieldd hello_field_cpp
+          cmake --build --preset linux-debug --target gompeifieldd hellofield_cpp
       - name: Test (unit, widget, end-to-end)
         run: ctest --preset linux-debug -L dashboard
 
@@ -182,7 +185,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install toolchain (versions.json)
         run: scripts/setup-ubuntu.sh --dashboard --package
-      # Builds the Python hello-field bundle and fetches the Python tool
+      # Builds the Python hellofield bundle and fetches the Python tool
       # runtime's wheels (packaging/python-runtime.cmake).
       - name: Python SDK environment
         run: scripts/setup-python.sh

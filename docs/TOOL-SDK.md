@@ -15,7 +15,7 @@ The SDKs (C++ and Python first) are thin wrappers over the [control API](ARCHITE
 ```toml
 # gompeifield-tool.toml
 [tool]
-id          = "hello-field"            # [a-z0-9-], unique per hub; becomes /GompeiField/<id>/
+id          = "hellofield"             # [a-z0-9-], unique per hub; becomes /GompeiField/<id>/
 name        = "Hello Field"
 version     = "0.1.0"                  # semver
 sdk_version = "1"                      # contract major version this tool targets
@@ -26,8 +26,8 @@ authors     = ["Team 190"]
 [run]
 runtime     = "native"                 # native (default) | python: see Bundles
 platforms   = ["linux-x86_64", "windows-x86_64"]
-entrypoint.linux-x86_64   = "bin/hello-field"
-entrypoint.windows-x86_64 = "bin/hello-field.exe"
+entrypoint.linux-x86_64   = "bin/hellofield"
+entrypoint.windows-x86_64 = "bin/hellofield.exe"
 args             = []
 startup_timeout  = "15s"
 shutdown_timeout = "5s"
@@ -43,7 +43,7 @@ schema  = "config.schema.json"         # JSON Schema 2020-12
 default = "config.default.json"
 
 [[nt.publishes]]
-topic = "counter"                      # relative to /GompeiField/hello-field/
+topic = "counter"                      # relative to /GompeiField/hellofield/
 type  = "int"
 [[nt.publishes]]
 topic = "pose"
@@ -208,9 +208,9 @@ What the SDKs do for a tool:
 
 Each SDK also includes a **fake hub** for tests: `gompeifield::sdk::testing::FakeHub` (target `gompeifield::sdk_testing`) and `gompeifield.testing.FakeHub`. It's a small in-process server that implements the tool channel and an NT4 server. It sends `registered` and `configure` like the hub, lets a test call actions, change config and send `shutdown`, records heartbeats and logs, and lists anything the real hub would refuse in `problems`. Tool authors can test their tool without a real hub; the SDKs' own tests run against it.
 
-## Example tool: `hello-field`
+## Example tool: `hellofield`
 
-`tools/hello-field/` is written twice against one manifest: `cpp/main.cpp` (C++ SDK) and `python/hello_field.py` (Python SDK). It publishes a counter and a fake robot `Pose2d` driving a circle around the middle of the field, has one action (`reset-counter`), and follows its config (`publish_rate_hz`, `fake_pose_radius_m`) live. It's the contract tests' target and the template for new tools. The build puts each version in a ready-to-install tool directory, `<build>/tools/cpp/hello-field/` and `<build>/tools/python/hello-field/`. The Python one's manifest is the shared one with `runtime = "python"` and the script as the entrypoint. It's also packed as `<build>/tools/bundles/hello-field-<version>-python.gftool`, which the hub package ships as an example to install over the C++ one.
+`tools/hellofield/` is written twice against one manifest: `cpp/main.cpp` (C++ SDK) and `python/hellofield.py` (Python SDK). It publishes a counter and a fake robot `Pose2d` driving a circle around the middle of the field, has one action (`reset-counter`), and follows its config (`publish_rate_hz`, `fake_pose_radius_m`) live. It's the contract tests' target and the template for new tools. The build puts each version in a ready-to-install tool directory, `<build>/tools/cpp/hellofield/` and `<build>/tools/python/hellofield/`. The Python one's manifest is the shared one with `runtime = "python"` and the script as the entrypoint. It's also packed as `<build>/tools/bundles/hellofield-<version>-python.gftool`, which the hub package ships as an example to install over the C++ one.
 
 It doesn't have a media stream or a dashboard panel yet; those return to its manifest with the live video work and the dashboard milestone.
 
@@ -235,7 +235,7 @@ gompeifield tool remove my-tool         # the tools-dir copy, if there is one, t
 
 | Manifest field | Ground Truth | Field Radio |
 |---|---|---|
-| `id` | `ground-truth` | `field-radio` |
+| `id` | `groundtruth` | `fieldradio` |
 | `platforms` | `linux-x86_64`, `windows-x86_64` (Windows with the time-sync limits in [Architecture](ARCHITECTURE.md#time)) | `linux-x86_64`, `windows-x86_64` (it talks to the router over the network, so both work) |
 | `depends_on` | none | none |
 | `hardware` | `camera:any` (one or more) | `network:openwrt-router` |

@@ -19,9 +19,11 @@ if(CPACK_GENERATOR STREQUAL "WIX")
     set(CPACK_WIX_UPGRADE_GUID "@GF_WIX_HUB_UPGRADE_GUID@")
     set(CPACK_WIX_PATCH_FILE "@GF_WIX_HUB_PATCH@")
     set(CPACK_WIX_EXTENSIONS WixToolset.Util.wixext WixToolset.Firewall.wixext)
-    set(CPACK_WIX_CUSTOM_XMLNS
+    set(
+      CPACK_WIX_CUSTOM_XMLNS
       "util=http://wixtoolset.org/schemas/v4/wxs/util"
-      "fw=http://wixtoolset.org/schemas/v4/wxs/firewall")
+      "fw=http://wixtoolset.org/schemas/v4/wxs/firewall"
+    )
   else()
     message(FATAL_ERROR "GF_PACKAGE must be hub or dashboard, not '${GF_PACKAGE}'")
   endif()

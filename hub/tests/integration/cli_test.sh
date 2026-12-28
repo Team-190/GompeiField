@@ -68,27 +68,27 @@ grep -q "no tools dir .*local-tools (skipped)" "$work/hub.log" || fail "a missin
 c=("$cli" --config "$work/etc/hub.toml")
 running() { local out; out=$("${c[@]}" --json tool list) && grep -q '"state": "running"' <<<"$out"; }
 for _ in $(seq 100); do running && break; sleep 0.2; done
-running || fail "hello-field never ran"
+running || fail "hellofield never ran"
 
 expect "status" "gompeifieldd .*" "${c[@]}" status
 expect "status shows no password yet" "password +not set" "${c[@]}" status
-expect "tool list" "hello-field +running" "${c[@]}" tool list
+expect "tool list" "hellofield +running" "${c[@]}" tool list
 
 fp=$("$daemon" tls-fingerprint --config "$work/etc/hub.toml")
-expect "pinned by fingerprint" "hello-field" "$cli" --hub "127.0.0.1:$http_port" --fingerprint "$fp" tool list
+expect "pinned by fingerprint" "hellofield" "$cli" --hub "127.0.0.1:$http_port" --fingerprint "$fp" tool list
 expect "a wrong fingerprint is refused" "isn't the one trusted" \
   "$cli" --hub "127.0.0.1:$http_port" --fingerprint "AA:BB" tool list
 expect "no way to trust the hub" "can't check this hub's certificate" "$cli" --hub "127.0.0.1:$http_port" tool list
 
 echo 'cli-test-password' | "$daemon" set-password --config "$work/etc/hub.toml" --iterations 1000 >/dev/null
-expect "wrong password" "401 wrong password" env GOMPEIFIELD_PASSWORD=nope "${c[@]}" tool stop hello-field
+expect "wrong password" "401 wrong password" env GOMPEIFIELD_PASSWORD=nope "${c[@]}" tool stop hellofield
 export GOMPEIFIELD_PASSWORD=cli-test-password
-expect "stop" "hello-field: stopped" "${c[@]}" tool stop hello-field
-expect "start" "hello-field: running" "${c[@]}" tool start hello-field
-expect "restart" "hello-field: running" "${c[@]}" tool restart hello-field
-expect "disable" "hello-field: disabled" "${c[@]}" tool disable hello-field
-expect "start while disabled" "409 tool is disabled" "${c[@]}" tool start hello-field
-expect "enable" "hello-field: stopped" "${c[@]}" tool enable hello-field
+expect "stop" "hellofield: stopped" "${c[@]}" tool stop hellofield
+expect "start" "hellofield: running" "${c[@]}" tool start hellofield
+expect "restart" "hellofield: running" "${c[@]}" tool restart hellofield
+expect "disable" "hellofield: disabled" "${c[@]}" tool disable hellofield
+expect "start while disabled" "409 tool is disabled" "${c[@]}" tool start hellofield
+expect "enable" "hellofield: stopped" "${c[@]}" tool enable hellofield
 expect "unknown tool" "404 no tool 'nope'" "${c[@]}" tool stop nope
 
 "${c[@]}" field get >"$work/field.json"
@@ -100,26 +100,26 @@ unset GOMPEIFIELD_PASSWORD
 expect "password from stdin" "version 4" bash -c "printf 'cli-test-password\n' | \"\$0\" --config \"\$1\" --password-stdin field set \"\$2\"" "$cli" "$work/etc/hub.toml" "$work/field.json"
 
 export GOMPEIFIELD_PASSWORD=cli-test-password
-# Bundles: pack a copy of hello-field at 0.2.0, install it over the tools-dir
+# Bundles: pack a copy of hellofield at 0.2.0, install it over the tools-dir
 # copy, roll back to that copy, install again and remove it.
 expect "pack checks every listed platform" "entrypoint for windows-x86_64 isn't in the bundle" \
-  "$cli" tool pack "$tools/hello-field" -o "$work/no.gftool"
-cp -r "$tools/hello-field" "$work/hello-src"
+  "$cli" tool pack "$tools/hellofield" -o "$work/no.gftool"
+cp -r "$tools/hellofield" "$work/hello-src"
 sed -i 's/^version     = "0.1.0"/version     = "0.2.0"/' "$work/hello-src/gompeifield-tool.toml"
-echo "stand-in" >"$work/hello-src/bin/hello-field.exe"
-expect "pack" "hello-field-0.2.0.gftool" bash -c 'cd "$1" && "$0" tool pack hello-src' "$cli" "$work"
-[[ -s $work/hello-field-0.2.0.gftool ]] || fail "pack wrote nothing"
+echo "stand-in" >"$work/hello-src/bin/hellofield.exe"
+expect "pack" "hellofield-0.2.0.gftool" bash -c 'cd "$1" && "$0" tool pack hello-src' "$cli" "$work"
+[[ -s $work/hellofield-0.2.0.gftool ]] || fail "pack wrote nothing"
 expect "install a non-bundle" "422" "${c[@]}" tool install "$work/hub.log"
 expect "install a missing file" "can't read" "${c[@]}" tool install "$work/missing.gftool"
-"${c[@]}" tool start hello-field >/dev/null 2>&1 || fail "start before the install"
+"${c[@]}" tool start hellofield >/dev/null 2>&1 || fail "start before the install"
 # An upgrade keeps the tool running (or stopped) as it was.
-expect "install" "hello-field: 0.2.0 running \(bundle\)" "${c[@]}" tool install "$work/hello-field-0.2.0.gftool"
-expect "list shows the bundle" "hello-field +running" "${c[@]}" tool list
-expect "rollback to the tools-dir copy" "hello-field: 0.1.0 running \(folder\)" "${c[@]}" tool rollback hello-field
-expect "no bundle to roll back" "409" "${c[@]}" tool rollback hello-field
-"${c[@]}" tool install "$work/hello-field-0.2.0.gftool" >/dev/null 2>&1 || fail "second install"
-expect "remove" "hello-field: 0.1.0 running \(folder\)" "${c[@]}" tool remove hello-field
-expect "remove a tools-dir tool" "409" "${c[@]}" tool remove hello-field
+expect "install" "hellofield: 0.2.0 running \(bundle\)" "${c[@]}" tool install "$work/hellofield-0.2.0.gftool"
+expect "list shows the bundle" "hellofield +running" "${c[@]}" tool list
+expect "rollback to the tools-dir copy" "hellofield: 0.1.0 running \(folder\)" "${c[@]}" tool rollback hellofield
+expect "no bundle to roll back" "409" "${c[@]}" tool rollback hellofield
+"${c[@]}" tool install "$work/hellofield-0.2.0.gftool" >/dev/null 2>&1 || fail "second install"
+expect "remove" "hellofield: 0.1.0 running \(folder\)" "${c[@]}" tool remove hellofield
+expect "remove a tools-dir tool" "409" "${c[@]}" tool remove hellofield
 expect "usage" "usage: gompeifield" "$cli" frobnicate
 
 kill -TERM "$hub_pid"

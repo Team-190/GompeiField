@@ -1,4 +1,4 @@
-"""hello-field (Python): the example GompeiField tool. It publishes a counter
+"""hellofield (Python): the example GompeiField tool. It publishes a counter
 and a fake robot driving a circle around the middle of the field, has one
 action, and follows config changes live. Start new Python tools from this file.
 
@@ -73,5 +73,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as e:  # noqa: BLE001 - report setup errors plainly, exit as a crash
-        print(f"hello-field: {e}", file=sys.stderr)
+        print(f"hellofield: {e}", file=sys.stderr)
         sys.exit(1)

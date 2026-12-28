@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "hello-field config",
+  "title": "hellofield config",
   "type": "object",
   "additionalProperties": false,
   "properties": {

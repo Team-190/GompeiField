@@ -12,7 +12,7 @@ Track tagged robots on half a field with the accuracy and latency targets in the
 - A robot top-plate design and an upward mark plate design (printable, with mounting notes), and both reserved tag ID ranges in the field config schema
 - A mark placement guide for the season's field elements: which element tops get marks, and where wall marks help the edge cameras
 - Per-tag layout uncertainty in the field config schema (the priors for the field solve)
-- `tools/ground-truth/`: capture (UVC + GenICam, trigger/PTP support), intrinsics calibration, the joint field solve (ceiling and bridge camera poses, upward marks, field tags, robots as links), live re-localization, `export-tag-layout`, AprilTag pipeline, multi-view triangulation, SE(2) rigid-body solve, EKF tracker with tag-based ID, NT4 outputs, `ws-h264` + MJPEG stream servers, stitched top-down view
+- `tools/groundtruth/`: capture (UVC + GenICam, trigger/PTP support), intrinsics calibration, the joint field solve (ceiling and bridge camera poses, upward marks, field tags, robots as links), live re-localization, `export-tag-layout`, AprilTag pipeline, multi-view triangulation, SE(2) rigid-body solve, EKF tracker with tag-based ID, NT4 outputs, `ws-h264` + MJPEG stream servers, stitched top-down view
 - `testing/scenes/`: synthetic multi-camera scene generator with exact ground truth
 - First recorded dataset, with surveyed ground truth, in Git LFS
 - Measured coverage and sizing table, replacing the estimates in the design doc

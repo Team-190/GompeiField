@@ -25,17 +25,22 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x8
   set(_gf_wpi_classifier linuxx86-64)
   set(_gf_wpi_suffix "")
 else()
-  message(FATAL_ERROR "WPILib prebuilt libraries: unsupported platform ${CMAKE_SYSTEM_NAME}/${CMAKE_SYSTEM_PROCESSOR}")
+  message(
+    FATAL_ERROR
+    "WPILib prebuilt libraries: unsupported platform ${CMAKE_SYSTEM_NAME}/${CMAKE_SYSTEM_PROCESSOR}"
+  )
 endif()
 
 function(_gf_wpi_fetch component kind)
   set(_key "${component}-${kind}")
   string(JSON _sha GET "${_gf_versions}" wpilib sha256 "${_key}")
   set(_file "${component}-cpp-${GF_WPILIB_VERSION}-${kind}.zip")
-  FetchContent_Declare(wpilib_${component}_${kind}
+  FetchContent_Declare(
+    wpilib_${component}_${kind}
     URL "${_gf_wpi_maven}/${component}/${component}-cpp/${GF_WPILIB_VERSION}/${_file}"
     URL_HASH SHA256=${_sha}
-    DOWNLOAD_EXTRACT_TIMESTAMP ON)
+    DOWNLOAD_EXTRACT_TIMESTAMP ON
+  )
   FetchContent_MakeAvailable(wpilib_${component}_${kind})
   string(TOLOWER "wpilib_${component}_${kind}" _lower)
   set(_gf_wpi_dir "${${_lower}_SOURCE_DIR}" PARENT_SCOPE)
@@ -49,19 +54,28 @@ foreach(_component wpiutil wpinet ntcore)
   set(_libdir "${_gf_wpi_dir}/${_gf_wpi_os}/x86-64/shared")
 
   add_library(wpilib::${_component} SHARED IMPORTED GLOBAL)
-  set_target_properties(wpilib::${_component} PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES "${_headers}"
-    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_headers}")
+  set_target_properties(
+    wpilib::${_component}
+    PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${_headers}"
+      INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_headers}"
+  )
   if(WIN32)
     set(_runtime "${_libdir}/${_component}${_gf_wpi_suffix}.dll")
-    set_target_properties(wpilib::${_component} PROPERTIES
-      IMPORTED_LOCATION "${_runtime}"
-      IMPORTED_IMPLIB "${_libdir}/${_component}${_gf_wpi_suffix}.lib")
+    set_target_properties(
+      wpilib::${_component}
+      PROPERTIES
+        IMPORTED_LOCATION "${_runtime}"
+        IMPORTED_IMPLIB "${_libdir}/${_component}${_gf_wpi_suffix}.lib"
+    )
   else()
     set(_runtime "${_libdir}/lib${_component}.so")
   endif()
   if(NOT EXISTS "${_runtime}")
-    message(FATAL_ERROR "WPILib ${_component}: expected ${_runtime} in the ${_gf_wpi_classifier} artifact")
+    message(
+      FATAL_ERROR
+      "WPILib ${_component}: expected ${_runtime} in the ${_gf_wpi_classifier} artifact"
+    )
   endif()
   if(NOT WIN32)
     # One folder for all three: each finds the others through its RUNPATH
@@ -76,25 +90,45 @@ foreach(_component wpiutil wpinet ntcore)
 endforeach()
 
 set_property(TARGET wpilib::wpinet PROPERTY INTERFACE_LINK_LIBRARIES wpilib::wpiutil)
-set_property(TARGET wpilib::ntcore PROPERTY INTERFACE_LINK_LIBRARIES "wpilib::wpinet;wpilib::wpiutil")
+set_property(
+  TARGET wpilib::ntcore
+  PROPERTY INTERFACE_LINK_LIBRARIES "wpilib::wpinet;wpilib::wpiutil"
+)
 set(GF_WPILIB_RUNTIME_FILES "${GF_WPILIB_RUNTIME_FILES}" CACHE INTERNAL "WPILib shared libraries")
 
 # OpenSSL DLLs (Shining Light layout: <root>/bin next to <root>/include).
 if(WIN32 AND GOMPEIFIELD_TLS)
   get_filename_component(_gf_ossl_root "${OPENSSL_INCLUDE_DIR}" DIRECTORY)
-  file(GLOB _gf_ossl_dlls "${_gf_ossl_root}/bin/libssl-3*.dll" "${_gf_ossl_root}/bin/libcrypto-3*.dll")
+  file(
+    GLOB _gf_ossl_dlls
+    "${_gf_ossl_root}/bin/libssl-3*.dll"
+    "${_gf_ossl_root}/bin/libcrypto-3*.dll"
+  )
   if(NOT _gf_ossl_dlls)
-    message(WARNING "OpenSSL DLLs not found under ${_gf_ossl_root}/bin; put them on PATH to run the hub")
+    message(
+      WARNING
+      "OpenSSL DLLs not found under ${_gf_ossl_root}/bin; put them on PATH to run the hub"
+    )
   endif()
   list(APPEND GF_WPILIB_RUNTIME_FILES ${_gf_ossl_dlls})
-  set(GF_WPILIB_RUNTIME_FILES "${GF_WPILIB_RUNTIME_FILES}" CACHE INTERNAL "Runtime DLLs to copy next to executables")
+  set(
+    GF_WPILIB_RUNTIME_FILES
+    "${GF_WPILIB_RUNTIME_FILES}"
+    CACHE INTERNAL
+    "Runtime DLLs to copy next to executables"
+  )
 endif()
 
 function(gf_copy_runtime_libs target)
   if(WIN32)
-    add_custom_command(TARGET ${target} POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different ${GF_WPILIB_RUNTIME_FILES} "$<TARGET_FILE_DIR:${target}>"
+    add_custom_command(
+      TARGET ${target}
+      POST_BUILD
+      COMMAND
+        ${CMAKE_COMMAND} -E copy_if_different ${GF_WPILIB_RUNTIME_FILES}
+        "$<TARGET_FILE_DIR:${target}>"
       COMMAND_EXPAND_LISTS
-      VERBATIM)
+      VERBATIM
+    )
   endif()
 endfunction()

@@ -9,7 +9,9 @@ else()
   set(_gf_platform_sources src/platform/process_posix.cpp)
 endif()
 
-add_library(gompeifield_hub_core STATIC
+add_library(
+  gompeifield_hub_core
+  STATIC
   src/manifest/duration.cpp
   src/manifest/manifest.cpp
   src/manifest/toml_to_json.cpp
@@ -24,37 +26,55 @@ add_library(gompeifield_hub_core STATIC
   src/hub/registry.cpp
   src/util/json_schema.cpp
   src/util/time.cpp
-  ${_gf_platform_sources})
+  ${_gf_platform_sources}
+)
 add_library(gompeifield::hub_core ALIAS gompeifield_hub_core)
 
 target_include_directories(gompeifield_hub_core PUBLIC include)
-target_link_libraries(gompeifield_hub_core PUBLIC gompeifield::common tomlplusplus::tomlplusplus jsoncons)
+target_link_libraries(
+  gompeifield_hub_core
+  PUBLIC gompeifield::common tomlplusplus::tomlplusplus jsoncons
+)
 find_package(Threads REQUIRED)
 target_link_libraries(gompeifield_hub_core PUBLIC Threads::Threads)
 target_link_libraries(gompeifield_hub_core PRIVATE miniz)
 gf_target_defaults(gompeifield_hub_core)
-gf_embed_file(gompeifield_hub_core manifest_schema "${PROJECT_SOURCE_DIR}/schemas/manifest.schema.json")
-gf_embed_file(gompeifield_hub_core field_config_schema "${PROJECT_SOURCE_DIR}/schemas/field-config.schema.json")
+gf_embed_file(
+  gompeifield_hub_core
+  manifest_schema
+  "${PROJECT_SOURCE_DIR}/schemas/manifest.schema.json"
+)
+gf_embed_file(
+  gompeifield_hub_core
+  field_config_schema
+  "${PROJECT_SOURCE_DIR}/schemas/field-config.schema.json"
+)
 
-configure_file(src/version.hpp.in "${CMAKE_CURRENT_BINARY_DIR}/generated/gompeifield/version.hpp" @ONLY)
+configure_file(
+  src/version.hpp.in
+  "${CMAKE_CURRENT_BINARY_DIR}/generated/gompeifield/version.hpp"
+  @ONLY
+)
 target_include_directories(gompeifield_hub_core PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 if(GOMPEIFIELD_TLS)
   add_library(gompeifield_hub_tls STATIC src/tls/certificate.cpp)
   add_library(gompeifield::hub_tls ALIAS gompeifield_hub_tls)
-  target_link_libraries(gompeifield_hub_tls PUBLIC gompeifield::hub_core OpenSSL::SSL OpenSSL::Crypto)
+  target_link_libraries(
+    gompeifield_hub_tls
+    PUBLIC gompeifield::hub_core OpenSSL::SSL OpenSSL::Crypto
+  )
   target_compile_definitions(gompeifield_hub_tls PUBLIC GOMPEIFIELD_HAS_TLS=1)
   gf_target_defaults(gompeifield_hub_tls)
 endif()
 
-add_library(gompeifield_hub_runtime STATIC
-  src/hub/api.cpp
-  src/hub/hub.cpp
-  src/hub/nt_bridge.cpp)
+add_library(gompeifield_hub_runtime STATIC src/hub/api.cpp src/hub/hub.cpp src/hub/nt_bridge.cpp)
 add_library(gompeifield::hub_runtime ALIAS gompeifield_hub_runtime)
-target_link_libraries(gompeifield_hub_runtime
+target_link_libraries(
+  gompeifield_hub_runtime
   PUBLIC gompeifield::hub_core
-  PRIVATE httplib::httplib wpilib::ntcore)
+  PRIVATE httplib::httplib wpilib::ntcore
+)
 if(GOMPEIFIELD_TLS)
   target_link_libraries(gompeifield_hub_runtime PUBLIC gompeifield::hub_tls)
 endif()

@@ -122,14 +122,14 @@ void main() {
       await settle();
       expect(client.status.value, NtStatus.connected);
 
-      final counter = client.acquire('/GompeiField/hello-field/counter', keep: const Duration(seconds: 2));
+      final counter = client.acquire('/GompeiField/hellofield/counter', keep: const Duration(seconds: 2));
       expect(sockets.last.methods, ['subscribe']);
       sockets.last.incoming.add(
         jsonEncode([
           {
             'method': 'announce',
             'params': {
-              'name': '/GompeiField/hello-field/counter',
+              'name': '/GompeiField/hellofield/counter',
               'id': 7,
               'type': 'int',
               'properties': <String, Object?>{},

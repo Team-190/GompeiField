@@ -1,7 +1,7 @@
 # gompeifield (Python SDK)
 
 The tool side of the GompeiField hub contract. See `docs/TOOL-SDK.md` in the
-repository for the contract and `tools/hello-field/python/hello_field.py` for
+repository for the contract and `tools/hellofield/python/hellofield.py` for
 a complete tool.
 
 ```python

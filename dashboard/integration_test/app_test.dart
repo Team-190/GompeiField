@@ -1,4 +1,4 @@
-// End to end: the real app against a real hub running hello-field.
+// End to end: the real app against a real hub running hellofield.
 // Run with scripts/test-dashboard-e2e.sh, which starts the hub and passes
 // GF_HUB_URL, GF_HUB_FINGERPRINT and GF_PASSWORD.
 
@@ -118,15 +118,15 @@ void main() {
     }
 
     // The tool list, live.
-    await waitFor(tester, find.byKey(const ValueKey('tool:hello-field')));
+    await waitFor(tester, find.byKey(const ValueKey('tool:hellofield')));
     await waitFor(
       tester,
-      find.descendant(of: find.byKey(const ValueKey('tool:hello-field')), matching: find.text('running')),
+      find.descendant(of: find.byKey(const ValueKey('tool:hellofield')), matching: find.text('running')),
     );
     expect(settings.find(HubEndpoint.parse(hubUrl).toString())?.fingerprint, fingerprint.isEmpty ? null : fingerprint);
 
     // Its declarative panel: values from NT4.
-    await tapWhenReady(tester, find.byKey(const ValueKey('tool:hello-field')));
+    await tapWhenReady(tester, find.byKey(const ValueKey('tool:hellofield')));
     await waitFor(tester, find.text('Hello'));
     await tapWhenReady(tester, find.text('Hello'));
     await pumpUntil(tester, () {
@@ -170,7 +170,7 @@ void main() {
       () => textOf(find.byKey(const ValueKey('config-version'))) == 'Version 2',
       'config version 2',
     );
-    expect((await hub.config('hello-field')).config['publish_rate_hz'], 25);
+    expect((await hub.config('hellofield')).config['publish_rate_hz'], 25);
 
     // Logs: the tool saw the new config.
     await tapWhenReady(tester, find.text('Logs'));
@@ -208,7 +208,7 @@ void main() {
     await tapWhenReady(tester, find.byTooltip('Disconnect'));
     await waitFor(tester, find.text('Recent'));
     await tapWhenReady(tester, find.text(HubEndpoint.parse(hubUrl).toString()));
-    await waitFor(tester, find.byKey(const ValueKey('tool:hello-field')));
+    await waitFor(tester, find.byKey(const ValueKey('tool:hellofield')));
     expect(find.byKey(const ValueKey('fingerprint')), findsNothing);
     await tapWhenReady(tester, find.byTooltip('Disconnect'));
     await waitFor(tester, find.text('Recent'));
@@ -227,7 +227,7 @@ void main() {
     expect((tester.widget(find.byKey(const ValueKey('fingerprint'))) as SelectableText).data, fingerprint);
     await tapWhenReady(tester, find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tool:hello-field')), findsNothing);
+    expect(find.byKey(const ValueKey('tool:hellofield')), findsNothing);
     expect(settings.find(key)?.fingerprint, isNot(fingerprint), reason: 'cancel keeps the old pin');
   });
 }

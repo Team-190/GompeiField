@@ -27,10 +27,10 @@ class EnvironmentTest : public ::testing::Test {
   void SetUp() override {
     setEnv("GOMPEIFIELD_HUB_URL", "https://127.0.0.1:5800/");
     setEnv("GOMPEIFIELD_HUB_CA", "/data/tls/cert.pem");
-    setEnv("GOMPEIFIELD_TOOL_ID", "hello-field");
+    setEnv("GOMPEIFIELD_TOOL_ID", "hellofield");
     setEnv("GOMPEIFIELD_TOKEN", "tok");
     setEnv("GOMPEIFIELD_NT_SERVER", "127.0.0.1:5810");
-    setEnv("GOMPEIFIELD_DATA_DIR", "/data/tools/hello-field/data");
+    setEnv("GOMPEIFIELD_DATA_DIR", "/data/tools/hellofield/data");
     setEnv("GOMPEIFIELD_LOG_LEVEL", "warn");
   }
   void TearDown() override {
@@ -47,11 +47,11 @@ TEST_F(EnvironmentTest, ReadsEverything) {
   EXPECT_EQ(env.hubUrl, "https://127.0.0.1:5800");
   EXPECT_EQ(env.webSocketUrl(), "wss://127.0.0.1:5800/api/v1/ws");
   EXPECT_EQ(env.hubCa, "/data/tls/cert.pem");
-  EXPECT_EQ(env.toolId, "hello-field");
+  EXPECT_EQ(env.toolId, "hellofield");
   EXPECT_EQ(env.token, "tok");
   EXPECT_EQ(env.ntHost, "127.0.0.1");
   EXPECT_EQ(env.ntPort, 5810U);
-  EXPECT_EQ(env.dataDir, "/data/tools/hello-field/data");
+  EXPECT_EQ(env.dataDir, "/data/tools/hellofield/data");
   EXPECT_EQ(env.logLevel, LogLevel::kWarn);
 }
 

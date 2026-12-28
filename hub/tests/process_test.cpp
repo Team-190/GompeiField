@@ -95,13 +95,13 @@ TEST(ChildProcess, ReportsExitCode) {
 
 TEST(ChildProcess, PassesOnlyTheGivenEnvironment) {
   auto spec = helper({"env", "GOMPEIFIELD_TOOL_ID"});
-  spec.environment["GOMPEIFIELD_TOOL_ID"] = "hello-field";
+  spec.environment["GOMPEIFIELD_TOOL_ID"] = "hellofield";
   Collector c;
   auto child = ChildProcess::spawn(spec, c.outputHandler(), c.exitHandler(), nullptr);
   ASSERT_NE(child, nullptr);
   EXPECT_EQ(c.waitForExit(), 0);
   child.reset();
-  EXPECT_EQ(c.out, std::vector<std::string>{"hello-field"});
+  EXPECT_EQ(c.out, std::vector<std::string>{"hellofield"});
 
   Collector c2;
   auto child2 = ChildProcess::spawn(helper({"env", "GF_SHOULD_NOT_LEAK"}), c2.outputHandler(),

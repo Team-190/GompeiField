@@ -9,7 +9,7 @@ Make it easy for other teams to install GompeiField, and for anyone to write and
 ## Deliverables
 
 - `.gftool` bundle signing (optional). Install, upgrade, rollback and removal from the CLI and the dashboard are done (Stage 0, [D6](../decisions/D6-tool-bundles.md))
-- A tool author guide: tutorial from an empty folder to a published bundle, built on `hello-field`
+- A tool author guide: tutorial from an empty folder to a published bundle, built on `hellofield`
 - A project template (`gompeifield tool new <id> --lang cpp|python`)
 - A list of community tools (a simple index file, no store service)
 - Release process: versioned releases, changelog, `.deb` apt repo, signed MSI

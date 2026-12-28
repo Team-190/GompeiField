@@ -1,4 +1,4 @@
-// Contract tests: each build of hello-field (C++ SDK, Python SDK) under the
+// Contract tests: each build of hellofield (C++ SDK, Python SDK) under the
 // real hub, over HTTPS, checked from the outside the way a dashboard and
 // AdvantageScope see it. The same test body runs for every build, so the two
 // SDKs can't drift apart.
@@ -30,10 +30,10 @@ struct Build {
 };
 
 std::vector<Build> builds() {
-  std::vector<Build> out{{"cpp", GF_HELLO_FIELD_CPP, {}}};
-#ifdef GF_HELLO_FIELD_PYTHON
+  std::vector<Build> out{{"cpp", GF_HELLOFIELD_CPP, {}}};
+#ifdef GF_HELLOFIELD_PYTHON
   out.push_back({"python",
-                 GF_HELLO_FIELD_PYTHON,
+                 GF_HELLOFIELD_PYTHON,
                  {"--python", GF_PYTHON_EXE, "--python-path", GF_PYTHON_SDK_SRC}});
 #endif
   return out;
@@ -59,7 +59,7 @@ class HelloFieldContract : public HubFixture, public ::testing::WithParamInterfa
 
   // The hub's own view of the tool, for failure messages.
   std::string describe() {
-    const auto reply = get("/api/v1/tools/hello-field");
+    const auto reply = get("/api/v1/tools/hellofield");
     std::string text;
     reply.body.dump(text);
     return text;
@@ -80,11 +80,11 @@ TEST_P(HelloFieldContract, RunsOverHttpsAndPublishesExactlyItsManifest) {
 #endif
   // Getting to running means the SDK verified the hub's certificate, its
   // registration (manifest hash, sdk version) was accepted, and heartbeats flow.
-  ASSERT_TRUE(waitForState("hello-field", "running", 20s)) << describe();
+  ASSERT_TRUE(waitForState("hellofield", "running", 20s)) << describe();
 
-  nt::MultiSubscriber all(ntClient_, {{"/GompeiField/hello-field/"}});
-  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hello-field/counter").Subscribe(-1);
-  auto pose = ntClient_.GetStructTopic<sdk::Pose2d>("/GompeiField/hello-field/pose").Subscribe({});
+  nt::MultiSubscriber all(ntClient_, {{"/GompeiField/hellofield/"}});
+  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hellofield/counter").Subscribe(-1);
+  auto pose = ntClient_.GetStructTopic<sdk::Pose2d>("/GompeiField/hellofield/pose").Subscribe({});
   ASSERT_TRUE(waitUntil([&] { return counter.Get() > 0 && pose.Get().translation.x != 0; }))
       << "no NT values from the tool";
   std::this_thread::sleep_for(500ms);
@@ -92,7 +92,7 @@ TEST_P(HelloFieldContract, RunsOverHttpsAndPublishesExactlyItsManifest) {
   // What's on the wire is exactly what the manifest declares.
   const auto manifest = sdk::ManifestInfo::load(GetParam().dir / "gompeifield-tool.toml");
   std::map<std::string, std::string> published;
-  for (const auto& info : ntClient_.GetTopicInfo("/GompeiField/hello-field/")) {
+  for (const auto& info : ntClient_.GetTopicInfo("/GompeiField/hellofield/")) {
     published[info.name] = info.type_str;
   }
   EXPECT_EQ(published, manifest.publishes);
@@ -111,20 +111,19 @@ TEST_P(HelloFieldContract, RunsOverHttpsAndPublishesExactlyItsManifest) {
   const auto perSecond = counter.Get() - before;
   EXPECT_GE(perSecond, 5) << "expected about 10 updates a second";
   EXPECT_LE(perSecond, 15) << "expected about 10 updates a second";
-  EXPECT_TRUE(logsContain("hello-field", "configured"));
+  EXPECT_TRUE(logsContain("hellofield", "configured"));
 }
 
 TEST_P(HelloFieldContract, FollowsConfigLive) {
-  ASSERT_TRUE(waitForState("hello-field", "running", 20s)) << describe();
-  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hello-field/counter").Subscribe(-1);
-  auto pose = ntClient_.GetStructTopic<sdk::Pose2d>("/GompeiField/hello-field/pose").Subscribe({});
+  ASSERT_TRUE(waitForState("hellofield", "running", 20s)) << describe();
+  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hellofield/counter").Subscribe(-1);
+  auto pose = ntClient_.GetStructTopic<sdk::Pose2d>("/GompeiField/hellofield/pose").Subscribe({});
 
   // The hub checks the manifest's config schema before the tool sees anything.
-  EXPECT_EQ(
-      request("PUT", "/api/v1/tools/hello-field/config", R"({"publish_rate_hz": 500})").status,
-      422);
+  EXPECT_EQ(request("PUT", "/api/v1/tools/hellofield/config", R"({"publish_rate_hz": 500})").status,
+            422);
 
-  const auto ok = request("PUT", "/api/v1/tools/hello-field/config",
+  const auto ok = request("PUT", "/api/v1/tools/hellofield/config",
                           R"({"publish_rate_hz": 50, "fake_pose_radius_m": 0.5})");
   ASSERT_EQ(ok.status, 200);
   EXPECT_TRUE(waitUntil([&] { return std::abs(distanceFromCenter(pose.Get()) - 0.5) < 1e-6; }))
@@ -132,16 +131,16 @@ TEST_P(HelloFieldContract, FollowsConfigLive) {
   const auto before = counter.Get();
   std::this_thread::sleep_for(1s);
   EXPECT_GE(counter.Get() - before, 30) << "rate didn't follow the config (50 Hz)";
-  EXPECT_EQ(get("/api/v1/tools/hello-field").body["state"].as<std::string>(), "running")
+  EXPECT_EQ(get("/api/v1/tools/hellofield").body["state"].as<std::string>(), "running")
       << "a config change must not restart the tool";
 }
 
 TEST_P(HelloFieldContract, ResetCounterAction) {
-  ASSERT_TRUE(waitForState("hello-field", "running", 20s)) << describe();
-  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hello-field/counter").Subscribe(-1);
+  ASSERT_TRUE(waitForState("hellofield", "running", 20s)) << describe();
+  auto counter = ntClient_.GetIntegerTopic("/GompeiField/hellofield/counter").Subscribe(-1);
   ASSERT_TRUE(waitUntil([&] { return counter.Get() >= 10; }));
 
-  const auto reply = request("POST", "/api/v1/tools/hello-field/actions/reset-counter", "{}");
+  const auto reply = request("POST", "/api/v1/tools/hellofield/actions/reset-counter", "{}");
   ASSERT_EQ(reply.status, 200);
   EXPECT_TRUE(reply.body["ok"].as<bool>());
   EXPECT_EQ(reply.body["message"].as<std::string>(), "counter reset");
@@ -150,18 +149,18 @@ TEST_P(HelloFieldContract, ResetCounterAction) {
 }
 
 TEST_P(HelloFieldContract, StopsCleanlyOnShutdown) {
-  ASSERT_TRUE(waitForState("hello-field", "running", 20s)) << describe();
-  const auto pid = get("/api/v1/tools/hello-field").body["pid"].as<long>();
-  ASSERT_EQ(request("POST", "/api/v1/tools/hello-field/stop").status, 202);
-  ASSERT_TRUE(waitForState("hello-field", "stopped", 10s)) << describe();
+  ASSERT_TRUE(waitForState("hellofield", "running", 20s)) << describe();
+  const auto pid = get("/api/v1/tools/hellofield").body["pid"].as<long>();
+  ASSERT_EQ(request("POST", "/api/v1/tools/hellofield/stop").status, 202);
+  ASSERT_TRUE(waitForState("hellofield", "stopped", 10s)) << describe();
   // It left on the shutdown message, within shutdown_timeout, not by force.
-  EXPECT_TRUE(waitUntil([&] { return logsContain("hello-field", "process exited with code 0"); }));
-  EXPECT_TRUE(logsContain("hello-field", "shutting down"));
+  EXPECT_TRUE(waitUntil([&] { return logsContain("hellofield", "process exited with code 0"); }));
+  EXPECT_TRUE(logsContain("hellofield", "shutting down"));
   EXPECT_FALSE(platform::processExists(pid));
 
   // And comes back on start.
-  ASSERT_EQ(request("POST", "/api/v1/tools/hello-field/start").status, 202);
-  EXPECT_TRUE(waitForState("hello-field", "running", 20s)) << describe();
+  ASSERT_EQ(request("POST", "/api/v1/tools/hellofield/start").status, 202);
+  EXPECT_TRUE(waitForState("hellofield", "running", 20s)) << describe();
 }
 
 INSTANTIATE_TEST_SUITE_P(Builds, HelloFieldContract, ::testing::ValuesIn(builds()),
@@ -169,40 +168,40 @@ INSTANTIATE_TEST_SUITE_P(Builds, HelloFieldContract, ::testing::ValuesIn(builds(
                            return param.param.name;
                          });
 
-#ifdef GF_HELLO_FIELD_PYTHON_BUNDLE
+#ifdef GF_HELLOFIELD_PYTHON_BUNDLE
 // The Python build, as a bundle, over the C++ one: it takes over, then
 // removing it brings the C++ one back.
 class HelloFieldBundle : public HubFixture {};
 
 TEST_F(HelloFieldBundle, ThePythonBundleOverridesTheCppBuildUntilRemoved) {
-  installDirectory(GF_HELLO_FIELD_CPP);
+  installDirectory(GF_HELLOFIELD_CPP);
   setPassword();
   startHub(
       {"--python", GF_PYTHON_EXE, "--python-path", GF_PYTHON_SDK_SRC, "--probation-ms", "500"});
   login();
-  ASSERT_TRUE(waitForState("hello-field", "running", 20s));
-  const auto cppPid = get("/api/v1/tools/hello-field").body["pid"].as<long>();
+  ASSERT_TRUE(waitForState("hellofield", "running", 20s));
+  const auto cppPid = get("/api/v1/tools/hellofield").body["pid"].as<long>();
 
-  const auto bytes = util::readFile(GF_HELLO_FIELD_PYTHON_BUNDLE);
+  const auto bytes = util::readFile(GF_HELLOFIELD_PYTHON_BUNDLE);
   ASSERT_TRUE(bytes);
   const auto reply = upload(*bytes);
   ASSERT_EQ(reply.status, 202) << reply.body.to_string();
   EXPECT_TRUE(waitUntil(
       [&] {
-        const auto d = get("/api/v1/tools/hello-field").body;
+        const auto d = get("/api/v1/tools/hellofield").body;
         return d["source"].as<std::string>() == "bundle" &&
                d["state"].as<std::string>() == "running" && !d["on_probation"].as<bool>();
       },
       30s));
-  const auto detail = get("/api/v1/tools/hello-field").body;
+  const auto detail = get("/api/v1/tools/hellofield").body;
   EXPECT_NE(detail["pid"].as<long>(), cppPid);
   EXPECT_EQ(detail["manifest"]["run"]["runtime"].as<std::string>(), "python");
   EXPECT_TRUE(detail["last_rollback"].is_null());
 
-  ASSERT_EQ(request("DELETE", "/api/v1/tools/hello-field").status, 202);
+  ASSERT_EQ(request("DELETE", "/api/v1/tools/hellofield").status, 202);
   EXPECT_TRUE(waitUntil(
       [&] {
-        const auto d = get("/api/v1/tools/hello-field").body;
+        const auto d = get("/api/v1/tools/hellofield").body;
         return d["source"].as<std::string>() == "folder" &&
                d["state"].as<std::string>() == "running";
       },

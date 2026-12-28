@@ -35,6 +35,11 @@
       "version": "1.10.0",
       "url": "https://github.com/danielaparker/jsoncons/archive/refs/tags/v1.10.0.tar.gz",
       "sha256": "c829350a2eece662beb378143e2ab1c1cbb07d703687bf168626665a8a7d8bc1"
+    },
+    "eigen": {
+      "version": "5.0.1",
+      "url": "https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.gz",
+      "sha256": "e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec"
     }
   },
   "wpilib": {
@@ -61,8 +66,20 @@
       "ntcore-windowsx86-64debug": "f75502cc82030c8ad2f6402cf001c559a2986599d16f48a9b085c8225f0eb41a"
     }
   },
+  "opencv": {
+    "$comment": "WPILib's prebuilt OpenCV, for Ground Truth. Fetched by cmake/OpenCV.cmake. sha256 keys are Maven classifiers.",
+    "version": "4.10.0-3",
+    "base_url": "https://frcmaven.wpi.edu/artifactory/release/edu/wpi/first/thirdparty/frc2025/opencv/opencv-cpp",
+    "sha256": {
+      "headers": "b5b7c4a73300b71b96569a26041bc59702b6d4974e60725a569e2d50b140d65e",
+      "linuxx86-64": "f2d9b51c752bbef26cf613d999054fca2f38e622fa503d32d42c4a6895092c43",
+      "windowsx86-64": "c230df0a5c26ce77a02638e2f1902d459830e33c1e0b99c3b505135b2687ddf4",
+      "windowsx86-64debug": "ef670782658e7d5b9c50235197c7bf4fa650a9c4125b67a92fd4cdb7c6f77c0a"
+    }
+  },
   "tools": {
     "clang_format_major": "21",
+    "gersemi": "0.29.2",
     "actionlint": "1.7.12",
     "wix": "5.0.2"
   },

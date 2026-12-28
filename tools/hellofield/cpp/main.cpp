@@ -1,4 +1,4 @@
-// hello-field (C++): the example GompeiField tool. It publishes a counter and
+// hellofield (C++): the example GompeiField tool. It publishes a counter and
 // a fake robot driving a circle around the middle of the field, has one
 // action, and follows config changes live. Start new tools from this file.
 //
@@ -88,7 +88,7 @@ int main() {
   try {
     return run();
   } catch (const std::exception& e) {
-    std::fprintf(stderr, "hello-field: %s\n", e.what());
+    std::fprintf(stderr, "hellofield: %s\n", e.what());
     return sdk::kExitFailure;
   }
 }

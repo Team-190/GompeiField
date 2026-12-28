@@ -99,10 +99,10 @@ TEST(Registry, RejectsUnsupportedPlatformAndMissingDir) {
 
 TEST(Registry, LoadsTheRepoHelloField) {
   std::vector<std::string> errors;
-  const auto tool = loadTool(std::filesystem::path(GF_SOURCE_DIR) / "tools/hello-field", loader(),
+  const auto tool = loadTool(std::filesystem::path(GF_SOURCE_DIR) / "tools/hellofield", loader(),
                              platform::platformName(), errors);
   ASSERT_TRUE(tool.has_value()) << errors[0];
-  EXPECT_EQ(tool->manifest.id, "hello-field");
+  EXPECT_EQ(tool->manifest.id, "hellofield");
   EXPECT_EQ(tool->actionParams.count("reset-counter"), 1U);
 }
 

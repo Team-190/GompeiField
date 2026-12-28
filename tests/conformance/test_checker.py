@@ -17,30 +17,30 @@ def problems(spec: Spec, method: str, path: str, status: int, content_type: str,
 
 
 def test_paths_match_their_operations(spec: Spec) -> None:
-    assert spec.find("GET", "/api/v1/tools/hello-field/config/schema").operation_id == "getToolConfigSchema"
-    assert spec.find("GET", "/api/v1/tools/hello-field/config").operation_id == "getToolConfig"
-    assert spec.find("POST", "/api/v1/tools/hello-field/stop").operation_id == "toolLifecycle"
-    assert spec.find("POST", "/api/v1/tools/hello-field/actions/reset").operation_id == "callToolAction"
-    assert spec.find("GET", "/api/v1/tools/hello-field/logs?limit=5").operation_id == "getToolLogs"
+    assert spec.find("GET", "/api/v1/tools/hellofield/config/schema").operation_id == "getToolConfigSchema"
+    assert spec.find("GET", "/api/v1/tools/hellofield/config").operation_id == "getToolConfig"
+    assert spec.find("POST", "/api/v1/tools/hellofield/stop").operation_id == "toolLifecycle"
+    assert spec.find("POST", "/api/v1/tools/hellofield/actions/reset").operation_id == "callToolAction"
+    assert spec.find("GET", "/api/v1/tools/hellofield/logs?limit=5").operation_id == "getToolLogs"
     assert spec.find("POST", "/api/v1/recording/start").operation_id == "startRecording"
     assert spec.find("DELETE", "/api/v1/tools") is None
 
 
 def test_passes_a_good_response(spec: Spec) -> None:
-    good = {"id": "hello-field", "name": "Hello", "version": "1.0.0", "state": "running", "source": "folder"}
+    good = {"id": "hellofield", "name": "Hello", "version": "1.0.0", "state": "running", "source": "folder"}
     assert problems(spec, "GET", "/api/v1/tools", 200, JSON, [good]) == []
     assert problems(spec, "POST", "/api/v1/session", 204, "", b"") == []
     detail = dict(good, manifest={}, pid=None)
-    assert problems(spec, "GET", "/api/v1/tools/hello-field", 200, JSON + "; charset=utf-8", detail) == []
+    assert problems(spec, "GET", "/api/v1/tools/hellofield", 200, JSON + "; charset=utf-8", detail) == []
 
 
 def test_fails_what_breaks_the_spec(spec: Spec) -> None:
-    good = {"id": "hello-field", "name": "Hello", "version": "1.0.0", "state": "running", "source": "folder"}
+    good = {"id": "hellofield", "name": "Hello", "version": "1.0.0", "state": "running", "source": "folder"}
     cases = {
-        "missing field": ("GET", "/api/v1/tools", 200, JSON, [{"id": "hello-field"}], "required"),
+        "missing field": ("GET", "/api/v1/tools", 200, JSON, [{"id": "hellofield"}], "required"),
         "bad enum": ("GET", "/api/v1/tools", 200, JSON, [dict(good, state="asleep")], "is not one of"),
         "bad slug": ("GET", "/api/v1/tools", 200, JSON, [dict(good, id="Hello Field")], "does not match"),
-        "allOf part": ("GET", "/api/v1/tools/hello-field", 200, JSON, good, "'manifest' is a required"),
+        "allOf part": ("GET", "/api/v1/tools/hellofield", 200, JSON, good, "'manifest' is a required"),
         "wrong type": ("GET", "/api/v1/hub", 200, PROBLEM, {"type": "x", "title": "x", "status": 500},
                        "isn't one the spec lists"),
         "undocumented status": ("GET", "/api/v1/hub", 302, "", b"", None),

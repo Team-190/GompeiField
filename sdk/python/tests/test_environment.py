@@ -9,10 +9,10 @@ from .conftest import MANIFEST
 GOOD = {
     "GOMPEIFIELD_HUB_URL": "https://127.0.0.1:5800/",
     "GOMPEIFIELD_HUB_CA": "/data/tls/cert.pem",
-    "GOMPEIFIELD_TOOL_ID": "hello-field",
+    "GOMPEIFIELD_TOOL_ID": "hellofield",
     "GOMPEIFIELD_TOKEN": "tok",
     "GOMPEIFIELD_NT_SERVER": "127.0.0.1:5810",
-    "GOMPEIFIELD_DATA_DIR": "/data/tools/hello-field/data",
+    "GOMPEIFIELD_DATA_DIR": "/data/tools/hellofield/data",
     "GOMPEIFIELD_LOG_LEVEL": "warn",
 }
 
@@ -22,9 +22,9 @@ def test_reads_everything() -> None:
     assert env.hub_url == "https://127.0.0.1:5800"
     assert env.websocket_url == "wss://127.0.0.1:5800/api/v1/ws"
     assert env.hub_ca == Path("/data/tls/cert.pem")
-    assert (env.tool_id, env.token) == ("hello-field", "tok")
+    assert (env.tool_id, env.token) == ("hellofield", "tok")
     assert (env.nt_host, env.nt_port) == ("127.0.0.1", 5810)
-    assert env.data_dir == Path("/data/tools/hello-field/data")
+    assert env.data_dir == Path("/data/tools/hellofield/data")
     assert env.log_level is LogLevel.WARN
 
 

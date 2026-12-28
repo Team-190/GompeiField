@@ -7,20 +7,34 @@ set(FETCHCONTENT_QUIET ON)
 
 # toml++: TOML parser for tool manifests (D3).
 gf_cpp_dep(tomlplusplus)
-FetchContent_Declare(tomlplusplus
+FetchContent_Declare(
+  tomlplusplus
   URL "${GF_DEP_tomlplusplus_URL}"
   URL_HASH SHA256=${GF_DEP_tomlplusplus_SHA256}
   DOWNLOAD_EXTRACT_TIMESTAMP ON
-  SYSTEM)
+  SYSTEM
+)
+
+# eigen: linear algebra library for ground truth
+gf_cpp_dep(eigen)
+FetchContent_Declare(
+  eigen
+  URL "${GF_DEP_eigen_URL}"
+  URL_HASH SHA256=${GF_DEP_eigen_SHA256}
+  DOWNLOAD_EXTRACT_TIMESTAMP ON
+  SYSTEM
+)
 
 # jsoncons: JSON plus JSON Schema 2020-12 validation.
 gf_cpp_dep(jsoncons)
 set(JSONCONS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(jsoncons
+FetchContent_Declare(
+  jsoncons
   URL "${GF_DEP_jsoncons_URL}"
   URL_HASH SHA256=${GF_DEP_jsoncons_SHA256}
   DOWNLOAD_EXTRACT_TIMESTAMP ON
-  SYSTEM)
+  SYSTEM
+)
 
 # cpp-httplib: HTTP + WebSocket server and client for the control API (D2).
 # HTTPS through OpenSSL when GOMPEIFIELD_TLS is on (the default).
@@ -39,11 +53,13 @@ set(HTTPLIB_USE_BROTLI_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_USE_ZSTD_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_USE_NON_BLOCKING_GETADDRINFO OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_INSTALL OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(httplib
+FetchContent_Declare(
+  httplib
   URL "${GF_DEP_httplib_URL}"
   URL_HASH SHA256=${GF_DEP_httplib_SHA256}
   DOWNLOAD_EXTRACT_TIMESTAMP ON
-  SYSTEM)
+  SYSTEM
+)
 
 # miniz: zip reading and writing for .gftool tool bundles.
 gf_cpp_dep(miniz)
@@ -53,11 +69,13 @@ set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
 set(AMALGAMATE_SOURCES OFF CACHE BOOL "" FORCE)
 set(BUILD_HEADER_ONLY OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(miniz
+FetchContent_Declare(
+  miniz
   URL "${GF_DEP_miniz_URL}"
   URL_HASH SHA256=${GF_DEP_miniz_SHA256}
   DOWNLOAD_EXTRACT_TIMESTAMP ON
-  SYSTEM)
+  SYSTEM
+)
 
 if(BUILD_TESTING)
   gf_cpp_dep(googletest)
@@ -65,18 +83,27 @@ if(BUILD_TESTING)
   set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
   # Match the hub's dynamic MSVC runtime.
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  FetchContent_Declare(googletest
+  FetchContent_Declare(
+    googletest
     URL "${GF_DEP_googletest_URL}"
     URL_HASH SHA256=${GF_DEP_googletest_SHA256}
     DOWNLOAD_EXTRACT_TIMESTAMP ON
-    SYSTEM)
+    SYSTEM
+  )
   FetchContent_MakeAvailable(googletest)
   include(GoogleTest)
 endif()
 
-FetchContent_MakeAvailable(tomlplusplus jsoncons httplib miniz)
+FetchContent_MakeAvailable(
+  tomlplusplus
+  eigen
+  jsoncons
+  httplib
+  miniz
+)
 if(TARGET miniz)
   set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
 include(${CMAKE_CURRENT_LIST_DIR}/WPILib.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/OpenCV.cmake)

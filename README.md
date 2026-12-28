@@ -2,7 +2,7 @@
 
 **A toolsuite for running and using an FRC field, built by Team 190, Gompei and the H.E.R.D.**
 
-> **Status:** pre-alpha. Stage 0 is in progress: the hub, both SDKs, `hello-field`, the dashboard app and the Linux packages work and are tested on Linux. The Windows side (build, service, MSIs) is written but hasn't run yet. See the [roadmap](docs/ROADMAP.md).
+> **Status:** pre-alpha. Stage 0 is in progress: the hub, both SDKs, `hellofield`, the dashboard app and the Linux packages work and are tested on Linux. The Windows side (build, service, MSIs) is written but hasn't run yet. See the [roadmap](docs/ROADMAP.md).
 
 ## What GompeiField is
 
@@ -56,7 +56,7 @@ Needs the toolchain in `versions.json`, plus OpenSSL 3 (`scripts/setup-ubuntu.sh
 cmake --preset linux-debug && cmake --build --preset linux-debug && ctest --preset linux-debug
 ```
 
-The Python SDK tests and the Python `hello-field` need a Python environment with pyntcore. Without one CMake skips them with a warning:
+The Python SDK tests and the Python `hellofield` need a Python environment with pyntcore. Without one CMake skips them with a warning:
 
 ```bash
 scripts/setup-python.sh
