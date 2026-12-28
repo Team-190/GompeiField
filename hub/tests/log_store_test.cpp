@@ -47,6 +47,7 @@ TEST(LogStore, QueriesBySinceLevelAndLimit) {
   }
   EXPECT_EQ(store.query("t", {}).size(), 10U);
   EXPECT_TRUE(store.query("other", {}).empty());
+  EXPECT_TRUE(store.query("t", withLimit(0)).empty());
 
   const auto warns = store.query("t", withLevel(LogLevel::kWarn));
   ASSERT_EQ(warns.size(), 5U);
@@ -94,6 +95,14 @@ TEST(LogStore, WritesJsonLinesAndRotates) {
 TEST(LogLevel, ParsesNames) {
   EXPECT_EQ(parseLogLevel("warn"), LogLevel::kWarn);
   EXPECT_FALSE(parseLogLevel("loud").has_value());
+}
+
+TEST(LogStore, KeepsLoggingInMemoryWhenItCantWriteFiles) {
+  TempDir tmp;
+  tmp.write("a-file", "x");
+  LogStore store(tmp.path() / "a-file", options(10));
+  store.append("t", line(1, LogLevel::kInfo, "still here"));
+  ASSERT_EQ(store.query("t", {}).size(), 1U);
 }
 
 }  // namespace

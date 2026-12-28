@@ -382,6 +382,26 @@ TEST_F(HubIntegration, CleanShutdownStopsEveryTool) {
   EXPECT_FALSE(std::filesystem::exists(root() / "ready.json"));
 }
 
+TEST_F(HubIntegration, ShutdownKeepsToolsConnectedUntilTheirTurn) {
+  installTool({.id = "base"});
+  // It holds up the shutdown for 1 s, many heartbeats of base's.
+  installTool({.id = "top", .mode = "wont-stop", .shutdownTimeout = "1s", .dependsOn = {"base"}});
+  startHub();
+  ASSERT_TRUE(waitForState("top", "running"));
+  EXPECT_EQ(stopHub(), 0);
+  std::string log;
+  for (const auto& line : hubLog()) {
+    log += line + "\n";
+  }
+  const auto topStopped = log.find("top: stopped", log.find("top: stopping"));
+  const auto baseStopping = log.find("base: stopping");
+  ASSERT_NE(topStopped, std::string::npos);
+  ASSERT_NE(baseStopping, std::string::npos);
+  EXPECT_LT(topStopped, baseStopping);  // dependents first
+  EXPECT_NE(log.find("base: stopped", baseStopping), std::string::npos);
+  EXPECT_EQ(log.find("base: crashed"), std::string::npos);
+}
+
 TEST_F(HubIntegration, ToolsDieWithAKilledHub) {
   installTool({.id = "alpha"});
   startHub();

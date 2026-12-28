@@ -105,7 +105,6 @@ class ToolSupervisor {
   // Call regularly (e.g. every 100 ms) to run timeouts and scheduled restarts.
   Commands tick();
 
-  [[nodiscard]] const std::string& toolId() const { return toolId_; }
   [[nodiscard]] ToolState state() const { return state_; }
   [[nodiscard]] const std::string& reason() const { return reason_; }
   [[nodiscard]] int crashesInWindow() const { return static_cast<int>(crashTimes_.size()); }

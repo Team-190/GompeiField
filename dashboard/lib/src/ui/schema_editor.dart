@@ -107,7 +107,7 @@ class _SchemaEditorState extends State<SchemaEditor> {
 
   Future<void> _save() async {
     final node = _node;
-    if (node == null) return;
+    if (node == null) return; // coverage:ignore-line there is no button before it loads
     final local = validate(node, _draft);
     if (local.isNotEmpty) {
       setState(() => _hubIssues = const []);

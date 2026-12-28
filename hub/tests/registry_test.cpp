@@ -84,6 +84,29 @@ TEST(Registry, SkipsBrokenToolsAndKeepsTheRest) {
   EXPECT_NE(all.find("bad-manifest"), std::string::npos) << all;
 }
 
+TEST(Registry, SaysWhichFileOrSchemaIsBroken) {
+  TempDir tmp;
+  constexpr std::string_view kNoSuchRef = R"({"$ref": "#/$defs/missing"})";
+  writeTool(tmp, "bad-json", "bad-json", "{not json");
+  writeTool(tmp, "bad-schema", "bad-schema");
+  tmp.write("bad-schema/config.schema.json", kNoSuchRef);
+  writeTool(tmp, "bad-params", "bad-params", "{}",
+            "[[actions]]\nid = \"go\"\nlabel = \"Go\"\n"
+            "params = { \"$ref\" = \"#/$defs/missing\" }\n");
+  const std::pair<const char*, const char*> cases[] = {
+      {"bad-json", "isn't valid JSON"},
+      {"bad-schema", "config.schema: "},
+      {"bad-params", "actions.go.params: "},
+      {"no-manifest", "can't read file"},
+  };
+  for (const auto& [dir, expected] : cases) {
+    std::vector<std::string> errors;
+    EXPECT_FALSE(loadTool(tmp.path() / dir, loader(), "linux-x86_64", errors)) << dir;
+    ASSERT_EQ(errors.size(), 1U) << dir;
+    EXPECT_NE(errors[0].find(expected), std::string::npos) << errors[0];
+  }
+}
+
 TEST(Registry, RejectsUnsupportedPlatformAndMissingDir) {
   TempDir tmp;
   writeTool(tmp, "tee", "tee");

@@ -26,7 +26,7 @@ std::string_view toString(ToolState state) {
     case ToolState::kDisabled:
       return "disabled";
   }
-  return "stopped";
+  return "stopped";  // LCOV_EXCL_LINE: every state is handled above
 }
 
 Policy Policy::fromManifest(const manifest::Manifest& manifest) {
@@ -170,6 +170,7 @@ Commands ToolSupervisor::restart() {
 }
 
 Commands ToolSupervisor::enable() {
+  // LCOV_EXCL_BR_LINE: a disabled tool has no process
   if (state_ != ToolState::kDisabled || processAlive()) {
     return {};
   }

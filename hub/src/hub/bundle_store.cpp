@@ -86,6 +86,7 @@ std::optional<InstalledTool> BundleStore::commit(Staged staged,
   auto tool = loadTool(target, loader, platform, errors);
   if (!tool) {
     if (error != nullptr) {
+      // LCOV_EXCL_BR_LINE: loadTool() always says why
       *error = errors.empty() ? "can't load the installed bundle" : errors.front();
     }
     return std::nullopt;
@@ -111,6 +112,7 @@ std::optional<InstalledTool> BundleStore::swap(const std::string& id,
   auto tool = loadTool(root_ / id / *current->previous, loader, platform, errors);
   if (!tool) {
     if (error != nullptr) {
+      // LCOV_EXCL_BR_LINE: loadTool() always says why
       *error = errors.empty() ? "can't load the previous version" : errors.front();
     }
     return std::nullopt;

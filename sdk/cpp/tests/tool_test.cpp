@@ -4,6 +4,7 @@
 #include "gompeifield/sdk/tool.hpp"
 
 #include <gtest/gtest.h>
+#include <httplib.h>
 #include <networktables/MultiSubscriber.h>
 
 #include <atomic>
@@ -163,10 +164,38 @@ TEST_F(ToolTest, PeriodicWorkRunsFromFirstConfigureUntilShutdown) {
   EXPECT_EQ(runner.join(), kExitOk);
 }
 
+TEST_F(ToolTest, PeriodicWorkThatFallsBehindSkipsAhead) {
+  auto tool = makeTool();
+  std::atomic<int> slow{0};
+  tool.every(1h, [] {});
+  tool.every(30min, [] {});
+  tool.every(2h, [] {});
+  tool.every(5ms, [&] {
+    std::this_thread::sleep_for(20ms);
+    ++slow;
+  });
+  Runner runner(tool);
+  EXPECT_TRUE(waitUntil([&] { return slow >= 3; }));
+  hub_.shutdown();
+  EXPECT_EQ(runner.join(), kExitOk);
+}
+
+TEST_F(ToolTest, SettingAPeriodThatCantBeSetDoesNothing) {
+  Tool::Periodic periodic;
+  periodic.setPeriod(1s);  // of nothing
+  {
+    auto tool = makeTool();
+    periodic = tool.every(1h, [] {});
+    periodic.setPeriod(0ms);
+  }
+  periodic.setPeriod(1s);  // the tool is gone
+}
+
 TEST_F(ToolTest, HealthAndLogsReachTheHub) {
   auto tool = makeTool();
   tool.log().info("before registering", json::parse(R"({"k": 1})"));
   tool.log().debug("debug line");
+  tool.log().error("error line");
   tool.onConfigure([&](const json&, const json&) {
     tool.setHealth(Health::kDegraded, "camera 2 is dropping frames");
   });
@@ -203,6 +232,58 @@ TEST_F(ToolTest, ConfigErrorExits78) {
   EXPECT_TRUE(hub_.waitForLog("rate too high"));
 }
 
+TEST_F(ToolTest, ThrowingConfigureIsACrash) {
+  auto tool = makeTool();
+  tool.onConfigure([](const json&, const json&) { throw std::runtime_error("no camera"); });
+  Runner runner(tool);
+  EXPECT_EQ(runner.join(), kExitFailure);
+  EXPECT_TRUE(hub_.waitForLog("configure failed: no camera"));
+}
+
+TEST_F(ToolTest, ThrowingShutdownHandlerIsLogged) {
+  auto tool = makeTool();
+  tool.onShutdown([] { throw std::runtime_error("stuck motor"); });
+  Runner runner(tool);
+  ASSERT_TRUE(hub_.waitForRegistration());
+  hub_.shutdown();
+  EXPECT_EQ(runner.join(), kExitOk);
+  EXPECT_TRUE(hub_.waitForLog("shutdown handler failed: stuck motor"));
+}
+
+TEST_F(ToolTest, CanBeMovedButRunOnlyOnce) {
+  auto first = makeTool();
+  Tool tool(std::move(first));
+  tool = makeTool();
+  EXPECT_EQ(tool.environment().toolId, "sdk-test");
+  EXPECT_EQ(tool.dataDir(), hub_.environment().dataDir);
+  EXPECT_THROW(tool.every(0ms, [] {}), SdkError);
+  EXPECT_FALSE(tool.stopping());
+  tool.setHealth(Health::kError, "camera 1 is gone");
+  Runner runner(tool);
+  ASSERT_TRUE(hub_.waitForRegistration());
+  EXPECT_TRUE(hub_.waitForHeartbeat("error"));
+  hub_.shutdown();
+  EXPECT_EQ(runner.join(), kExitOk);
+  EXPECT_TRUE(tool.stopping());
+  EXPECT_THROW(tool.run(), SdkError);
+  ::testing::internal::CaptureStderr();
+  tool.log().info("after the end");  // nobody to send it to
+  EXPECT_EQ(::testing::internal::GetCapturedStderr(), "[info] after the end\n");
+}
+
+TEST_F(ToolTest, LogsBelowTheLevelStayHere) {
+  auto env = hub_.environment();
+  env.logLevel = LogLevel::kWarn;
+  Tool tool(env, {.manifest = kManifest});
+  tool.log().info("quiet");
+  tool.log().warn("loud");
+  Runner runner(tool);
+  EXPECT_TRUE(hub_.waitForLog("loud"));
+  EXPECT_FALSE(hub_.waitForLog("quiet", 0ms));
+  hub_.shutdown();
+  EXPECT_EQ(runner.join(), kExitOk);
+}
+
 TEST_F(ToolTest, RequestStopFromACallback) {
   auto tool = makeTool();
   tool.action("echo", [&](const json&) {
@@ -221,6 +302,93 @@ TEST_F(ToolTest, ThrowingPeriodicWorkIsACrash) {
   Runner runner(tool);
   EXPECT_EQ(runner.join(), kExitFailure);
   EXPECT_TRUE(hub_.waitForLog("sensor unplugged"));
+}
+
+// A server that answers a tool's registration with exactly these messages.
+class ScriptedHub {
+ public:
+  explicit ScriptedHub(std::vector<std::string> answers, bool hangsUp = false) {
+    server_.WebSocket("/api/v1/ws", [answers = std::move(answers), hangsUp](
+                                        const httplib::Request&, httplib::ws::WebSocket& ws) {
+      std::string text;
+      if (ws.read(text) != httplib::ws::ReadResult::Text) {
+        return;
+      }
+      for (const auto& answer : answers) {
+        ws.send(answer);
+      }
+      if (hangsUp) {
+        return;
+      }
+      while (ws.read(text) == httplib::ws::ReadResult::Text) {
+      }
+    });
+    port_ = server_.bind_to_any_port("127.0.0.1");
+    thread_ = std::thread([this] { server_.listen_after_bind(); });
+    server_.wait_until_ready();
+  }
+  ~ScriptedHub() {
+    server_.stop();
+    thread_.join();
+  }
+  [[nodiscard]] std::string url() const { return "http://127.0.0.1:" + std::to_string(port_); }
+
+ private:
+  httplib::Server server_;
+  int port_ = 0;
+  std::thread thread_;
+};
+
+TEST(ToolErrors, GivesUpWhenTheHubNeverAnswers) {
+  FakeHub fake({.manifest = kManifest});
+  ScriptedHub silent({});
+  auto env = fake.environment();
+  env.hubUrl = silent.url();
+  Tool tool(env, {.manifest = kManifest, .registerTimeout = 150ms});
+  tool.log().warn("never sent");
+  ::testing::internal::CaptureStderr();
+  EXPECT_EQ(tool.run(), kExitFailure);
+  const auto shown = ::testing::internal::GetCapturedStderr();
+  EXPECT_NE(shown.find("didn't accept the registration in time"), std::string::npos) << shown;
+  EXPECT_NE(shown.find("[warn] never sent"), std::string::npos) << shown;
+}
+
+TEST(ToolErrors, IgnoresWhatItCantRead) {
+  FakeHub fake({.manifest = kManifest});
+  ScriptedHub odd({"not json", R"({"type": "registered"})", R"({"type": "event"})",
+                   R"({"type": "configure"})", R"({"type": "configure", "config": {}})",
+                   R"({"type": "action.call", "call_id": "c1", "action": "echo"})",
+                   R"({"type": "shutdown"})"});
+  auto env = fake.environment();
+  env.hubUrl = odd.url();
+  Tool tool(env, {.manifest = kManifest});
+  int configured = 0;
+  int called = 0;
+  tool.onConfigure([&](const json& config, const json& field) {
+    EXPECT_TRUE(config.is_object() && config.empty());
+    EXPECT_TRUE(field.is_object() && field.empty());
+    ++configured;
+  });
+  tool.action("echo", [&](const json& params) {
+    EXPECT_TRUE(params.is_object() && params.empty());
+    ++called;
+    return ActionResult::success("", json(5));  // data that isn't an object is left out
+  });
+  EXPECT_EQ(tool.run(), kExitOk);
+  EXPECT_EQ(configured, 2);
+  EXPECT_EQ(called, 1);
+}
+
+TEST(ToolErrors, SaysSoWhenTheHubHangsUp) {
+  FakeHub fake({.manifest = kManifest});
+  ScriptedHub rude({R"({"type": "registered"})"}, true);
+  auto env = fake.environment();
+  env.hubUrl = rude.url();
+  Tool tool(env, {.manifest = kManifest});
+  ::testing::internal::CaptureStderr();
+  EXPECT_EQ(tool.run(), kExitFailure);
+  EXPECT_NE(::testing::internal::GetCapturedStderr().find("the hub closed the control channel"),
+            std::string::npos);
 }
 
 TEST(ToolErrors, LosingTheHubIsAFailure) {

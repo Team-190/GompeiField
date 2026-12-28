@@ -5,6 +5,7 @@
 #include <array>
 #include <numbers>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace gompeifield::sdk {
@@ -48,6 +49,18 @@ TEST(Geometry, Rotation3dFromYawIsAboutZ) {
   const auto back = wpi::UnpackStruct<Pose3d>(bytes);
   EXPECT_EQ(back.translation.z, 3);
   EXPECT_DOUBLE_EQ(back.rotation.q.z, r.q.z);
+}
+
+TEST(Geometry, SizesAreWhatPackWrites) {
+  // Through pointers, so they're called when the test runs, not when it's compiled.
+  const std::vector<std::pair<size_t (*)(), size_t>> sizes{
+      {&wpi::Struct<Translation2d>::GetSize, 16}, {&wpi::Struct<Rotation2d>::GetSize, 8},
+      {&wpi::Struct<Pose2d>::GetSize, 24},        {&wpi::Struct<Translation3d>::GetSize, 24},
+      {&wpi::Struct<Quaternion>::GetSize, 32},    {&wpi::Struct<Rotation3d>::GetSize, 32},
+      {&wpi::Struct<Pose3d>::GetSize, 56}};
+  for (const auto& [size, bytes] : sizes) {
+    EXPECT_EQ(size(), bytes);
+  }
 }
 
 }  // namespace

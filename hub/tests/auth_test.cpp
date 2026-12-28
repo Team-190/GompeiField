@@ -46,6 +46,11 @@ TEST(SessionStore, CreatesChecksRevokesAndExpires) {
   const auto expiring = store.create();
   std::this_thread::sleep_for(std::chrono::milliseconds(1100));
   EXPECT_FALSE(store.check(expiring));
+
+  const auto forgotten = store.create();
+  std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+  EXPECT_TRUE(store.check(store.create()));  // which also clears out the expired ones
+  EXPECT_FALSE(store.check(forgotten));
 }
 
 TEST(ToolTokens, OneLiveTokenPerTool) {
@@ -65,6 +70,23 @@ TEST(SessionCookie, FindsGfSession) {
   EXPECT_EQ(sessionCookie("theme=dark; gf_session=abc; other=1"), "abc");
   EXPECT_EQ(sessionCookie("xgf_session=abc"), "");
   EXPECT_EQ(sessionCookie(""), "");
+  EXPECT_EQ(sessionCookie("theme=dark;  "), "");
+}
+
+TEST(Password, DamagedRecordsNeverVerify) {
+  EXPECT_FALSE(verifyPassword(jsoncons::json::parse(R"({"algorithm":"pbkdf2-sha256"})"), "x"));
+  TempDir tmp;
+  auto record = hashPassword("x", 1000);
+  record["salt"] = "not hex";
+  EXPECT_FALSE(verifyPassword(record, "x"));
+  record["iterations"] = 0;
+  EXPECT_FALSE(verifyPassword(record, "x"));
+  tmp.write("list.json", "[]");
+  tmp.write("no-hash.json", "{}");
+  EXPECT_FALSE(readPasswordFile(tmp.path() / "no-hash.json").has_value());
+  tmp.write("garbage.json", "{not json");
+  EXPECT_FALSE(readPasswordFile(tmp.path() / "list.json").has_value());
+  EXPECT_FALSE(readPasswordFile(tmp.path() / "garbage.json").has_value());
 }
 
 }  // namespace

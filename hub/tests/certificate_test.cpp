@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "faults.hpp"
 #include "gompeifield/util/files.hpp"
 #include "temp_dir.hpp"
 
@@ -111,6 +112,34 @@ TEST(Certificate, RefusesToReplaceOrMismatch) {
   EXPECT_FALSE(loadExisting(tmp.path() / "garbage/cert.pem", tmp.path() / "garbage/key.pem").ok());
 }
 
+TEST(Certificate, SaysWhichFileItCantUse) {
+  TempDir tmp;
+  const auto pem = generateSelfSigned("t", {{"localhost"}, {}}, 1);
+  tmp.write("cert.pem", pem.certificate);
+  tmp.write("garbage.pem", "nope");
+  const auto error = [&](const char* cert, const char* key) {
+    const auto material = loadExisting(tmp.path() / cert, tmp.path() / key);
+    EXPECT_FALSE(material.ok());
+    return material.error;
+  };
+  EXPECT_NE(error("missing.pem", "garbage.pem").find("can't read"), std::string::npos);
+  EXPECT_NE(error("cert.pem", "missing.pem").find("can't read"), std::string::npos);
+  EXPECT_NE(error("cert.pem", "garbage.pem").find("isn't an unencrypted PEM private key"),
+            std::string::npos);
+}
+
+TEST(Certificate, SaysWhyItCantMakeOne) {
+  TempDir tmp;
+  const auto badName = loadOrCreate(tmp.path() / "tls", "hub", {{}, {"not an address"}});
+  EXPECT_FALSE(badName.ok());
+  EXPECT_NE(badName.error.find("can't add extension"), std::string::npos) << badName.error;
+
+  tmp.write("a-file", "x");
+  const auto noFolder = loadOrCreate(tmp.path() / "a-file" / "tls", "hub", {{"localhost"}, {}});
+  EXPECT_FALSE(noFolder.ok());
+  EXPECT_NE(noFolder.error.find("can't create"), std::string::npos) << noFolder.error;
+}
+
 TEST(Certificate, DefaultNamesCoverLoopbackAndBindAddress) {
   const auto any = defaultSubjectNames("0.0.0.0");
   EXPECT_EQ(any.dns.front(), "localhost");
@@ -118,6 +147,47 @@ TEST(Certificate, DefaultNamesCoverLoopbackAndBindAddress) {
   const auto specific = defaultSubjectNames("10.1.90.2");
   EXPECT_EQ(specific.ips.back(), "10.1.90.2");
 }
+
+TEST(Certificate, NamesTheAddressTheHubListensOn) {
+  for (const char* everywhere : {"", "0.0.0.0", "::", "127.0.0.1", "::1"}) {
+    EXPECT_EQ(defaultSubjectNames(everywhere).ips, (std::vector<std::string>{"127.0.0.1", "::1"}))
+        << everywhere;
+  }
+  EXPECT_EQ(defaultSubjectNames("10.1.90.5").ips,
+            (std::vector<std::string>{"127.0.0.1", "::1", "10.1.90.5"}));
+}
+
+TEST(Certificate, CanBeMadeWithoutNames) {
+  const auto cert = parse(generateSelfSigned("nameless", {}, 1).certificate);
+  ASSERT_NE(cert, nullptr);
+  EXPECT_LT(X509_get_ext_by_NID(cert.get(), NID_subject_alt_name, -1), 0);
+}
+
+TEST(Certificate, AKeyWithoutItsCertificateIsKept) {
+  TempDir tmp;
+  tmp.write("tls/key.pem", "precious");
+  const auto half = loadOrCreate(tmp.path() / "tls", "hub", {{"localhost"}, {}});
+  EXPECT_FALSE(half.ok());
+  EXPECT_NE(half.error.find("found only " + (tmp.path() / "tls" / "key.pem").string()),
+            std::string::npos)
+      << half.error;
+  EXPECT_EQ(util::readFile(tmp.path() / "tls" / "key.pem"), "precious");
+}
+
+#ifndef _WIN32
+TEST(Certificate, LeavesNoKeyBehindWhenItCantWriteTheCertificate) {
+  // The longest path there can be: key.pem fits in it, and cert.pem doesn't.
+  TempDir tmp;
+  auto dir = gompeifield::testing::deepFolder(tmp.path());
+  constexpr std::size_t kLongest = 4095;
+  const std::size_t room = kLongest - std::string("/key.pem.tmp-12345678").size();
+  dir /= std::string(room - dir.string().size() - 1, 't');
+  const auto material = loadOrCreate(dir, "hub", {{"localhost"}, {}});
+  EXPECT_FALSE(material.ok());
+  EXPECT_NE(material.error.find("cert.pem"), std::string::npos) << material.error;
+  EXPECT_FALSE(fs::exists(dir / "key.pem"));
+}
+#endif
 
 }  // namespace
 }  // namespace gompeifield::tls

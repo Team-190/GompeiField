@@ -5,13 +5,16 @@
 #include "gompeifield/groundtruth/camera.hpp"
 
 #include <gtest/gtest.h>
+#include <units/angle.h>
+#include <units/length.h>
 
 #include <cmath>
-#include <numbers>
 #include <random>
 
 namespace gompeifield::groundtruth {
 namespace {
+
+using namespace units::literals;
 
 Camera straightDownCamera() {
   constexpr Intrinsics intrinsics(1000, 1000, 960, 600);
@@ -24,10 +27,10 @@ Camera straightDownCamera() {
 }
 
 // Like a bridge camera: 3 m up at (0, 4), facing along the field's +x and
-// tilted down by `downAngle` radians.
-Camera tiltedCamera(double downAngle) {
+// tilted down by `downAngle`.
+Camera tiltedCamera(units::radian_t downAngle) {
   const Eigen::Vector3d right(0, -1, 0);
-  const Eigen::Vector3d forward(std::cos(downAngle), 0, -std::sin(downAngle));
+  const Eigen::Vector3d forward(std::cos(downAngle.value()), 0, -std::sin(downAngle.value()));
   Camera camera = straightDownCamera();
   camera.worldFromCamera.translation() = Eigen::Vector3d(0, 4, 3);
   camera.worldFromCamera.linear().col(0) = right;
@@ -35,8 +38,6 @@ Camera tiltedCamera(double downAngle) {
   camera.worldFromCamera.linear().col(2) = forward;
   return camera;
 }
-
-constexpr double kDown45 = std::numbers::pi / 4;
 
 void expectPoint(const std::optional<Eigen::Vector3d>& point, const Eigen::Vector3d& expected) {
   ASSERT_TRUE(point.has_value());
@@ -54,10 +55,10 @@ void expectRoundTrips(const Camera& camera) {
   std::uniform_real_distribution<double> height(0, 1);
   for (int i = 0; i < 500; ++i) {
     const Eigen::Vector2d pixel(u(random), v(random));
-    const double planeHeight = height(random);
+    const units::meter_t planeHeight{height(random)};
     const auto point = unprojectToPlane(camera, pixel, planeHeight);
     ASSERT_TRUE(point.has_value()) << "pixel " << pixel.transpose();
-    EXPECT_NEAR(point->z(), planeHeight, 1e-9);
+    EXPECT_NEAR(point->z(), planeHeight.value(), 1e-9);
     const auto back = project(camera, *point);
     ASSERT_TRUE(back.has_value()) << "point " << point->transpose();
     EXPECT_NEAR(back->x(), pixel.x(), 1e-9);
@@ -98,29 +99,29 @@ TEST(Camera, PointBehindTheCameraHasNoPixel) {
 
 TEST(Camera, PixelUnprojectsToTheFloor) {
   // 500 px right and 250 px up from the centre, 6 m above the floor.
-  expectPoint(unprojectToPlane(straightDownCamera(), {1460, 350}, 0), {5, 4.5, 0});
+  expectPoint(unprojectToPlane(straightDownCamera(), {1460, 350}, 0_m), {5, 4.5, 0});
 }
 
 TEST(Camera, AHigherPlaneIsCloserToTheCamera) {
   // The same pixel at 3 m up, half as far away: half as far to the side.
-  expectPoint(unprojectToPlane(straightDownCamera(), {1460, 350}, 3), {3.5, 3.75, 3});
+  expectPoint(unprojectToPlane(straightDownCamera(), {1460, 350}, 3_m), {3.5, 3.75, 3});
 }
 
 TEST(Camera, TiltedCameraSeesTheFloorAhead) {
   // 45 degrees down from 3 m up reaches the floor 3 m ahead.
-  expectPoint(unprojectToPlane(tiltedCamera(kDown45), {960, 600}, 0), {3, 4, 0});
+  expectPoint(unprojectToPlane(tiltedCamera(45_deg), {960, 600}, 0_m), {3, 4, 0});
 }
 
 TEST(Camera, APlaneBehindTheCameraHasNoPoint) {
-  EXPECT_FALSE(unprojectToPlane(straightDownCamera(), {1460, 350}, 7).has_value());
+  EXPECT_FALSE(unprojectToPlane(straightDownCamera(), {1460, 350}, 7_m).has_value());
 }
 
 TEST(Camera, ALevelDirectionNeverReachesThePlane) {
-  EXPECT_FALSE(unprojectToPlane(tiltedCamera(0), {960, 600}, 0).has_value());
+  EXPECT_FALSE(unprojectToPlane(tiltedCamera(0_deg), {960, 600}, 0_m).has_value());
 }
 
 TEST(Camera, StraightDownRoundTrips) { expectRoundTrips(straightDownCamera()); }
 
-TEST(Camera, TiltedRoundTrips) { expectRoundTrips(tiltedCamera(kDown45)); }
+TEST(Camera, TiltedRoundTrips) { expectRoundTrips(tiltedCamera(45_deg)); }
 }  // namespace
 }  // namespace gompeifield::groundtruth

@@ -28,11 +28,13 @@ constexpr auto kLoopPeriod = std::chrono::milliseconds(100);
 fs::path absoluteOrSame(const fs::path& path) {
   std::error_code ec;
   auto abs = fs::absolute(path, ec);
+  // LCOV_EXCL_BR_LINE: only fails without a working directory
   return ec ? path : abs.lexically_normal();
 }
 
 std::string loopbackFor(const std::string& bindAddress) {
-  if (bindAddress.empty() || bindAddress == "0.0.0.0" || bindAddress == "::") {
+  // LCOV_EXCL_BR_LINE: "::" needs IPv6, which containers often lack
+  if (bindAddress == "0.0.0.0" || bindAddress == "::") {
     return "127.0.0.1";
   }
   return bindAddress;
@@ -44,7 +46,7 @@ bool isUp(ToolState state) { return state == ToolState::kRunning || state == Too
 bool tcpPortFree(const std::string& bindAddress, int port) {
   const auto sock = ::socket(AF_INET, SOCK_STREAM, 0);
   if (sock == INVALID_SOCKET) {
-    return true;  // can't tell; let ntcore try
+    return true;  // LCOV_EXCL_LINE: can't tell; let ntcore try
   }
 #ifndef _WIN32
   // libuv (ntcore) sets SO_REUSEADDR too, so match it.
@@ -54,8 +56,7 @@ bool tcpPortFree(const std::string& bindAddress, int port) {
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
   addr.sin_port = htons(static_cast<std::uint16_t>(port));
-  if (bindAddress.empty() || bindAddress == "0.0.0.0" ||
-      ::inet_pton(AF_INET, bindAddress.c_str(), &addr.sin_addr) != 1) {
+  if (bindAddress == "0.0.0.0" || ::inet_pton(AF_INET, bindAddress.c_str(), &addr.sin_addr) != 1) {
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
   }
   const bool free = ::bind(sock, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0;
@@ -70,6 +71,9 @@ Hub::Impl::Impl(HubOptions opts) : options(std::move(opts)) {
     dir = absoluteOrSame(dir);
   }
   options.dataDir = absoluteOrSame(options.dataDir);
+  if (options.bindAddress.empty()) {
+    options.bindAddress = "0.0.0.0";  // the HTTP server would take "" as IPv6 only
+  }
 }
 
 Hub::Impl::~Impl() {
@@ -77,7 +81,7 @@ Hub::Impl::~Impl() {
     server->stop();
   }
   if (serverThread.joinable()) {
-    serverThread.join();
+    serverThread.join();  // LCOV_EXCL_LINE: run() already has, unless it threw
   }
   stopEventSender();
   // ToolRuntime destructors kill any process that is still running.
@@ -112,8 +116,10 @@ void Hub::Impl::broadcast(const std::string& event, const std::string& toolId,
   message["data"] = data;
   {
     const std::lock_guard<std::mutex> lock(eventMutex);
+    // LCOV_EXCL_BR_LINE: needs 10,000 unsent events
     if (eventQueue.size() >= 10000) {
-      eventQueue.pop_front();  // nobody is keeping up; drop the oldest
+      // Nobody is keeping up; drop the oldest.
+      eventQueue.pop_front();  // LCOV_EXCL_LINE: needs 10,000 unsent events
     }
     eventQueue.push_back(std::move(message));
   }
@@ -170,6 +176,7 @@ void Hub::Impl::completeCalls(const std::string& toolId) {
   const std::lock_guard<std::mutex> lock(callsMutex);
   for (auto it = calls.begin(); it != calls.end();) {
     if (it->second->toolId == toolId) {
+      // LCOV_EXCL_BR_LINE: finished calls are taken out at once
       if (!it->second->done) {
         it->second->done = true;
         it->second->promise.set_value(CallOutcome{});
@@ -204,6 +211,7 @@ void Hub::Impl::execute(ToolRuntime& tool, const supervisor::Commands& commands)
         }
         break;
       case CommandKind::kKill:
+        // LCOV_EXCL_BR_LINE: a race with the process ending
         if (tool.process && tool.process->running()) {
           toolLog(tool.tool->manifest.id, LogLevel::kWarn, LogSource::kHub,
                   "ending the process: " + tool.supervisor->reason());
@@ -330,7 +338,7 @@ void Hub::Impl::handle(const Event& event) {
 
   const auto it = tools.find(event.toolId);
   if (it == tools.end()) {
-    return;
+    return;  // LCOV_EXCL_LINE: a race with the tool being removed
   }
   ToolRuntime& tool = *it->second;
   auto& sup = *tool.supervisor;
@@ -339,8 +347,9 @@ void Hub::Impl::handle(const Event& event) {
   switch (event.kind) {
     case Event::Kind::kLifecycle: {
       const auto& action = event.action;
+      // LCOV_EXCL_BR_LINE: the API already refused these, unless it was just before
       if (stopping && (action == "start" || action == "restart" || action == "enable")) {
-        return;
+        return;  // LCOV_EXCL_LINE: see above
       }
       const auto persistDisabled = [&](bool disabled) {
         jsoncons::json state(jsoncons::json_object_arg);
@@ -364,6 +373,7 @@ void Hub::Impl::handle(const Event& event) {
       } else if (action == "enable") {
         persistDisabled(false);
         execute(tool, sup.enable());
+        // LCOV_EXCL_BR_LINE: the API only allows these five
       } else if (action == "disable") {
         persistDisabled(true);
         execute(tool, sup.disable());
@@ -373,14 +383,16 @@ void Hub::Impl::handle(const Event& event) {
 
     case Event::Kind::kExited: {
       if (event.launch != tool.launch) {
-        return;
+        return;  // LCOV_EXCL_LINE: a race with the next launch
       }
       toolLog(id, event.code == 0 ? LogLevel::kInfo : LogLevel::kWarn, LogSource::kHub,
               "process exited with code " + std::to_string(event.code));
       tokens.revoke(id);
       if (tool.connection) {
+        // LCOV_EXCL_START: a race: mostly the exit closes the tool's channel first
         closeBox.emplace_back(tool.connection, "process exited");
         tool.connection.reset();
+        // LCOV_EXCL_STOP
       }
       completeCalls(id);
       tool.pid = 0;
@@ -412,6 +424,7 @@ void Hub::Impl::handle(const Event& event) {
     }
 
     case Event::Kind::kHeartbeat:
+      // LCOV_EXCL_BR_LINE: a race with the connection being replaced
       if (event.connection == tool.connection) {
         execute(tool, sup.onHeartbeat(event.status, event.reason));
       }
@@ -421,6 +434,7 @@ void Hub::Impl::handle(const Event& event) {
       if (event.connection == tool.connection) {
         tool.connection.reset();
         completeCalls(id);
+        // LCOV_EXCL_BR_LINE: a race with the process ending
         if (tool.process && tool.process->running()) {
           toolLog(id, LogLevel::kWarn, LogSource::kHub, "control channel closed");
         }
@@ -434,11 +448,13 @@ void Hub::Impl::handle(const Event& event) {
       execute(tool, sup.configChanged());
       return;
 
+    // LCOV_EXCL_START: handled before the tool lookup
     case Event::Kind::kFieldChanged:
-    case Event::Kind::kInstall:  // handled before the tool lookup
+    case Event::Kind::kInstall:
     case Event::Kind::kRollback:
     case Event::Kind::kRemove:
       return;
+      // LCOV_EXCL_STOP
   }
 }
 
@@ -582,8 +598,10 @@ void Hub::Impl::install(const Event& event) {
     event.reply->set_value(std::move(reply));
   };
   if (stopping) {
+    // LCOV_EXCL_START: a race: the API already refuses these
     refuse(conflict("the hub is shutting down"));
     return;
+    // LCOV_EXCL_STOP
   }
   if (found != tools.end() && busy(*found->second)) {
     refuse(conflict("an install, rollback or removal of '" + id + "' is still under way"));
@@ -721,6 +739,7 @@ void Hub::Impl::beginSwap(ToolRuntime& tool, ToolRuntime::PendingSwap swap) {
   tool.probationUntil.reset();
   tool.pendingAutostart = false;
   tool.pending = std::move(swap);
+  // LCOV_EXCL_BR_LINE: a race with the process ending
   if (!tool.process && !tool.supervisor->processAlive()) {
     applySwap(tool);
     return;
@@ -753,7 +772,7 @@ void Hub::Impl::applySwap(ToolRuntime& tool) {
   if (swap.removeBundle) {
     std::string error;
     if (!bundles->remove(id, &error)) {
-      log(LogLevel::kWarn, id + ": " + error);
+      log(LogLevel::kWarn, id + ": " + error);  // LCOV_EXCL_LINE: see SaysWhyItCantRemove
     }
   }
   toolLog(id, LogLevel::kInfo, LogSource::kHub,
@@ -768,6 +787,7 @@ void Hub::Impl::applySwap(ToolRuntime& tool) {
 void Hub::Impl::finishSwaps() {
   std::vector<std::string> removed;
   for (auto& [id, tool] : tools) {
+    // LCOV_EXCL_BR_LINE: a race with the process ending
     const bool idle = !tool->process && !tool->supervisor->processAlive();
     if (!idle) {
       continue;
@@ -782,7 +802,7 @@ void Hub::Impl::finishSwaps() {
     tools.erase(id);
     std::string error;
     if (!bundles->remove(id, &error)) {
-      log(LogLevel::kWarn, id + ": " + error);
+      log(LogLevel::kWarn, id + ": " + error);  // LCOV_EXCL_LINE: see SaysWhyItCantRemove
     }
     toolLog(id, LogLevel::kInfo, LogSource::kHub, "removed");
     log(LogLevel::kInfo, id + ": removed");
@@ -811,12 +831,14 @@ void Hub::Impl::watchProbation() {
       continue;
     }
     if (state == ToolState::kCrashed || state == ToolState::kConfigError ||
+        // LCOV_EXCL_BR_LINE: a crash is seen here before the crash loop ends
         state == ToolState::kDisabled) {
       tool->onProbation = false;
       const std::string reason = tool->supervisor->reason();
       rollback(*tool,
                "version " + tool->tool->manifest.version + " " +
                    std::string(supervisor::toString(state)) +
+                   // LCOV_EXCL_BR_LINE: these states always have one
                    (reason.empty() ? std::string() : " (" + reason + ")") + " after the upgrade",
                nullptr);
     }
@@ -830,7 +852,7 @@ void Hub::Impl::runAutostart() {
   for (const auto& id : startOrder) {
     const auto found = tools.find(id);
     if (found == tools.end()) {
-      continue;
+      continue;  // LCOV_EXCL_LINE: the order is made from the tools there are
     }
     auto& tool = *found->second;
     if (!tool.pendingAutostart) {
@@ -866,15 +888,6 @@ void Hub::Impl::publishChanges() {
   }
 }
 
-bool Hub::Impl::anyAlive() const {
-  for (const auto& [id, tool] : tools) {
-    if (tool->process || tool->supervisor->processAlive()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 namespace {
 
 // One pass of the loop: wait for events (at most one period), handle them,
@@ -883,8 +896,9 @@ void iterate(Hub::Impl& hub) {
   std::deque<Event> events;
   {
     std::unique_lock<std::mutex> lock(hub.queueMutex);
-    hub.queueCv.wait_for(lock, kLoopPeriod,
-                         [&] { return !hub.queue.empty() || hub.stopRequested.load(); });
+    hub.queueCv.wait_for(lock, kLoopPeriod, [&] {
+      return !hub.queue.empty() || (hub.stopRequested && !hub.stopping);
+    });
     events.swap(hub.queue);
   }
   std::vector<std::pair<std::shared_ptr<Connection>, jsoncons::json>> sends;
@@ -932,7 +946,7 @@ void Hub::Impl::stopAllInOrder() {
       const std::lock_guard<std::mutex> lock(stateMutex);
       const auto found = tools.find(*it);
       if (found == tools.end()) {
-        continue;
+        continue;  // LCOV_EXCL_LINE: a race with the tool being removed
       }
       auto& tool = *found->second;
       tool.pendingAutostart = false;
@@ -941,12 +955,15 @@ void Hub::Impl::stopAllInOrder() {
     }
     // The supervisor kills it at the shutdown deadline; the extra second
     // is for the exit to be noticed.
+    // LCOV_EXCL_LINE: it runs, but Clang loses count after the block above
     const auto deadline = std::chrono::steady_clock::now() + timeout + std::chrono::seconds(2);
+    // LCOV_EXCL_BR_LINE: needs a process that survives being killed
     while (std::chrono::steady_clock::now() < deadline) {
       {
         const std::lock_guard<std::mutex> lock(stateMutex);
         const auto found = tools.find(*it);
         if (found == tools.end() ||
+            // LCOV_EXCL_BR_LINE: a race with the process ending
             (!found->second->process && !found->second->supervisor->processAlive())) {
           break;
         }
@@ -958,7 +975,7 @@ void Hub::Impl::stopAllInOrder() {
   const std::lock_guard<std::mutex> lock(stateMutex);
   for (auto& [id, tool] : tools) {
     if (tool->process) {
-      tool->process->kill();
+      tool->process->kill();  // LCOV_EXCL_LINE: needs a process that survives being killed
     }
   }
 }
@@ -1054,8 +1071,10 @@ int Hub::Impl::run() {
     auto tlsServer = std::make_unique<httplib::SSLServer>(material.certificate.string().c_str(),
                                                           material.privateKey.string().c_str());
     if (!tlsServer->is_valid()) {
+      // LCOV_EXCL_START: both files were already checked
       log(LogLevel::kError, "TLS: OpenSSL rejected " + material.certificate.string());
       return 1;
+      // LCOV_EXCL_STOP
     }
     server = std::move(tlsServer);
     tlsEnabled = true;
@@ -1095,6 +1114,7 @@ int Hub::Impl::run() {
   nt.publishFieldVersion(field->version());
 
   if (options.mdns) {
+    // LCOV_EXCL_START: would announce the test hub on the real network
     if (nt.announce("GompeiField hub", httpPort,
                     {{"version", kVersion},
                      {"api", "/api/v1"},
@@ -1105,6 +1125,7 @@ int Hub::Impl::run() {
     } else {
       log(LogLevel::kWarn, "mDNS isn't available here (on Linux it needs avahi-daemon)");
     }
+    // LCOV_EXCL_STOP
   }
 
   log(LogLevel::kInfo, "control API on " + options.bindAddress + ":" + std::to_string(httpPort) +
@@ -1123,6 +1144,7 @@ int Hub::Impl::run() {
     }
   }
 
+  // LCOV_EXCL_BR_LINE: main() always sets it on Linux
   if (options.onReady) {
     options.onReady();
   }
@@ -1142,6 +1164,7 @@ int Hub::Impl::run() {
   }
   stopping = true;
   stopAllInOrder();
+  toolsStopped = true;
   server->stop();
   serverThread.join();
   if (const auto file = nt.stopRecording()) {

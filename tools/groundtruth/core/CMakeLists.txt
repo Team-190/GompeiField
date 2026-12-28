@@ -1,7 +1,11 @@
 add_library(gompeifield_groundtruth_core src/camera.cpp)
 add_library(gompeifield::groundtruth_core ALIAS gompeifield_groundtruth_core)
 target_include_directories(gompeifield_groundtruth_core PUBLIC include)
-target_link_libraries(gompeifield_groundtruth_core PUBLIC Eigen3::Eigen PRIVATE opencv::calib3d)
+target_link_libraries(
+  gompeifield_groundtruth_core
+  PUBLIC Eigen3::Eigen wpilib::units
+  PRIVATE opencv::calib3d
+)
 gf_target_defaults(gompeifield_groundtruth_core)
 
 if(BUILD_TESTING)

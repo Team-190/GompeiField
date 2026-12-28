@@ -28,8 +28,6 @@ class ApiError implements Exception {
   final String? fingerprint; // for certificate errors: what the hub presented
 
   bool get unauthorized => status == 401;
-  bool get stale => status == 412;
-  bool get conflict => status == 409;
 
   String get message => detail == null || detail!.isEmpty ? title : '$title: $detail';
 

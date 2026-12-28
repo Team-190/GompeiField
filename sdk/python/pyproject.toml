@@ -25,3 +25,22 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# scripts/coverage.sh: the SDK, and the Python hellofield, wherever the tests
+# copied or installed it.
+[tool.coverage.run]
+branch = true
+parallel = true
+include = ["*/src/gompeifield/*", "*/hellofield.py"]
+
+[tool.coverage.paths]
+sdk = ["sdk/python/src/gompeifield", "*/src/gompeifield"]
+hellofield = [
+  "tools/hellofield/python",
+  "*/tools/hellofield",
+  "*/tools/python/hellofield",
+  "*/bundles/hellofield/*[0-9a-f]",
+]
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:"]

@@ -12,12 +12,16 @@ class FakeNtSocket implements NtSocket {
   final incoming = StreamController<Object?>();
   final sent = <List<Object?>>[];
   bool closed = false;
+  bool broken = false;
 
   @override
   Stream<Object?> get messages => incoming.stream;
 
   @override
-  void send(String text) => sent.add(jsonDecode(text) as List<Object?>);
+  void send(String text) {
+    if (broken) throw StateError('closed');
+    sent.add(jsonDecode(text) as List<Object?>);
+  }
 
   @override
   Future<void> close() async {
@@ -67,6 +71,25 @@ void main() {
       expect(decodeAll(encode(value)).single, value);
     });
 
+    test('decodes every width', () {
+      final wide = <List<int>, Object?>{
+        [0xc4, 1, 9]: Uint8List.fromList([9]),
+        [0xc5, 0, 1, 9]: Uint8List.fromList([9]),
+        [0xca, 0x3f, 0xc0, 0, 0]: 1.5,
+        [0xcc, 200]: 200,
+        [0xce, 0, 1, 0, 0]: 65536,
+        [0xcf, 0, 0, 0, 1, 0, 0, 0, 0]: 1 << 32,
+        [0xd1, 0xff, 0xfe]: -2,
+        [0xd2, 0xff, 0xff, 0xff, 0xfd]: -3,
+        [0xd9, 1, 0x68]: 'h',
+        [0xda, 0, 1, 0x68]: 'h',
+        [0xdc, 0, 1, 5]: [5],
+        [0xde, 0, 1, 5, 6]: {5: 6},
+      };
+      wide.forEach((bytes, value) => expect(decodeAll(Uint8List.fromList(bytes)), [value]));
+      expect(() => encode(Object()), throwsArgumentError);
+    });
+
     test('refuses truncated input', () {
       expect(() => decodeAll(Uint8List.fromList([0xcd, 0x01])), throwsFormatException);
       expect(() => decodeAll(Uint8List.fromList([0xc1])), throwsFormatException);
@@ -80,6 +103,12 @@ void main() {
       expect(decodePoses('struct:Pose2d', encodePose2d([a])), [a]);
       expect(decodePoses('struct:Pose2d[]', encodePose2d([a, b])), [a, b]);
       expect(decodePoses('struct:Pose2d[]', Uint8List(0)), isEmpty);
+    });
+
+    test('compare and print', () {
+      final x = double.parse('1.5');
+      expect(FieldPose(x, 2, 0).hashCode, const FieldPose(1.5, 2, 0).hashCode);
+      expect('${FieldPose(x, 2, 0)}', 'FieldPose(1.500, 2.000, 0.000)');
     });
 
     test('Pose3d draws as its yaw', () {
@@ -166,7 +195,9 @@ void main() {
 
     test('resubscribes after the connection drops', () async {
       sockets.add(FakeNtSocket());
-      client.start();
+      client
+        ..start()
+        ..start(); // already started
       await settle();
       final topic = client.acquire('/a');
       expect(client.acquire('/a'), same(topic), reason: 'shared');
@@ -180,6 +211,14 @@ void main() {
       expect(sockets.last.methods, ['subscribe'], reason: 'still held once');
       client.release(topic);
       expect(sockets.last.methods, ['subscribe', 'unsubscribe']);
+    });
+
+    test('a socket that fails to send is left to the read side', () async {
+      sockets.add(FakeNtSocket()..broken = true);
+      client.start();
+      await settle();
+      client.release(client.acquire('/a'));
+      expect(client.status.value, NtStatus.connected);
     });
   });
 }

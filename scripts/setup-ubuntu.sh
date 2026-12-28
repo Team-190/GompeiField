@@ -3,24 +3,27 @@
 # versions pinned in versions.json. Used by CI and by developers who aren't
 # on NixOS. Needs root (run with sudo, or as root in a container).
 #
-# Usage: scripts/setup-ubuntu.sh [--lint] [--dashboard] [--package]
+# Usage: scripts/setup-ubuntu.sh [--lint] [--dashboard] [--package] [--coverage]
 #   --lint       also install the lint tools (clang-format, gersemi, validators, actionlint)
 #   --dashboard  also install what the Flutter dashboard needs to build and
 #                test on Linux (GTK, clang, Xvfb). Flutter itself comes from
 #                https://docs.flutter.dev/install (CI: subosito/flutter-action),
 #                at versions.json toolchain.flutter.
 #   --package    also install what `cpack -G DEB` needs (dpkg-shlibdeps, file)
+#   --coverage   also install Clang and LLVM, for scripts/coverage.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 LINT=0
 DASHBOARD=0
 PACKAGE=0
+COVERAGE=0
 for arg in "$@"; do
   case "$arg" in
     --lint) LINT=1 ;;
     --dashboard) DASHBOARD=1 ;;
     --package) PACKAGE=1 ;;
+    --coverage) COVERAGE=1 ;;
     -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -62,6 +65,10 @@ fi
 
 if [[ $PACKAGE == 1 ]]; then
   $SUDO apt-get install -y -q --no-install-recommends dpkg-dev file
+fi
+
+if [[ $COVERAGE == 1 ]]; then
+  $SUDO apt-get install -y -q --no-install-recommends clang llvm libclang-rt-dev
 fi
 
 if [[ $LINT == 1 ]]; then

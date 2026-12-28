@@ -36,11 +36,13 @@ class PosixChildProcess final : public ChildProcess {
 
   ~PosixChildProcess() override {
     kill();
+    // LCOV_EXCL_BR_LINE: the constructor always starts it
     if (waiter_.joinable()) {
       waiter_.join();
     }
     stopReaders_ = true;
     for (auto& reader : readers_) {
+      // LCOV_EXCL_BR_LINE: the constructor always starts them
       if (reader.joinable()) {
         reader.join();
       }
@@ -58,7 +60,7 @@ class PosixChildProcess final : public ChildProcess {
     // and keep the group id alive, so this stays safe to call.
     const std::lock_guard<std::mutex> lock(killMutex_);
     if (::killpg(pid_, SIGKILL) != 0 && errno == ESRCH && !exited_) {
-      ::kill(pid_, SIGKILL);
+      ::kill(pid_, SIGKILL);  // LCOV_EXCL_LINE: a race with the child starting up
     }
   }
 
@@ -68,12 +70,14 @@ class PosixChildProcess final : public ChildProcess {
     pid_t result = 0;
     do {
       result = ::waitpid(pid_, &status, 0);
+      // LCOV_EXCL_BR_LINE: needs a signal at the right moment
     } while (result < 0 && errno == EINTR);
 
     int code = -1;
     if (result == pid_) {
       if (WIFEXITED(status)) {
         code = WEXITSTATUS(status);
+        // LCOV_EXCL_BR_LINE: without WUNTRACED, it exited or was killed
       } else if (WIFSIGNALED(status)) {
         code = -WTERMSIG(status);
       }
@@ -91,7 +95,7 @@ class PosixChildProcess final : public ChildProcess {
       pollfd pfd{fd, POLLIN, 0};
       const int ready = ::poll(&pfd, 1, 200);
       if (ready < 0 && errno == EINTR) {
-        continue;
+        continue;  // LCOV_EXCL_LINE: needs a signal at the right moment
       }
       if (ready == 0) {
         if (stopReaders_) {
@@ -101,7 +105,7 @@ class PosixChildProcess final : public ChildProcess {
       }
       const ssize_t n = ::read(fd, buffer, sizeof(buffer));
       if (n < 0 && errno == EINTR) {
-        continue;
+        continue;  // LCOV_EXCL_LINE: needs a signal at the right moment
       }
       if (n <= 0) {
         break;
@@ -192,6 +196,7 @@ std::unique_ptr<ChildProcess> ChildProcess::spawn(const ProcessSpec& spec, Outpu
 
   const pid_t parent = ::getpid();
   const pid_t pid = ::fork();
+  // LCOV_EXCL_START: fork only fails when the machine is out of processes
   if (pid < 0) {
     const std::string why = std::strerror(errno);
     for (int* p : {outPipe, errPipe, execPipe}) {
@@ -200,13 +205,15 @@ std::unique_ptr<ChildProcess> ChildProcess::spawn(const ProcessSpec& spec, Outpu
     }
     return fail("fork failed: " + why);
   }
+  // LCOV_EXCL_STOP
 
+  // LCOV_EXCL_BR_LINE: see "Parent." below
   if (pid == 0) {
     // Child. Async-signal-safe calls only from here on.
     ::setpgid(0, 0);
     ::prctl(PR_SET_PDEATHSIG, SIGKILL);
     if (::getppid() != parent) {
-      ::_exit(127);  // the hub died between fork() and prctl()
+      ::_exit(127);  // LCOV_EXCL_LINE: the hub died between fork() and prctl()
     }
     sigset_t none;
     ::sigemptyset(&none);
@@ -216,6 +223,7 @@ std::unique_ptr<ChildProcess> ChildProcess::spawn(const ProcessSpec& spec, Outpu
     ::signal(SIGTERM, SIG_DFL);
 
     const int devNull = ::open("/dev/null", O_RDONLY);
+    // LCOV_EXCL_BR_LINE: every Linux has /dev/null
     if (devNull >= 0) {
       ::dup2(devNull, STDIN_FILENO);
     }
@@ -233,6 +241,7 @@ std::unique_ptr<ChildProcess> ChildProcess::spawn(const ProcessSpec& spec, Outpu
   }
 
   // Parent.
+  // LCOV_EXCL_START: Clang counts these as "before the if, minus the child", which is 0
   closeFd(outPipe[1]);
   closeFd(errPipe[1]);
   closeFd(execPipe[1]);
@@ -243,6 +252,7 @@ std::unique_ptr<ChildProcess> ChildProcess::spawn(const ProcessSpec& spec, Outpu
     n = ::read(execPipe[0], &childErrno, sizeof(childErrno));
   } while (n < 0 && errno == EINTR);
   closeFd(execPipe[0]);
+  // LCOV_EXCL_STOP
 
   if (n == static_cast<ssize_t>(sizeof(childErrno))) {
     // exec (or chdir) failed: reap the child and report why.
@@ -280,13 +290,15 @@ bool processExists(long pid) {
     // A zombie still "exists" for kill(); treat it as gone.
     char path[64];
     std::snprintf(path, sizeof(path), "/proc/%ld/stat", pid);
+    // LCOV_EXCL_BR_LINE: fails only without /proc, or if the process just ended
     if (auto* f = std::fopen(path, "r")) {
       char state = 0;
       const int matched = std::fscanf(f, "%*d %*s %c", &state);
       std::fclose(f);
+      // LCOV_EXCL_BR_LINE: /proc always has the state
       return !(matched == 1 && state == 'Z');
     }
-    return true;
+    return true;  // LCOV_EXCL_LINE: only without /proc
   }
   return errno == EPERM;
 }

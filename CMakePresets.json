@@ -63,10 +63,35 @@
       }
     },
     {
+      "name": "linux-coverage",
+      "inherits": "linux-base",
+      "description": "Counts which lines and branches the tests run (scripts/coverage.sh runs it all).",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "GOMPEIFIELD_COVERAGE": "ON",
+        "GOMPEIFIELD_PYTHON": "ON",
+        "GOMPEIFIELD_DASHBOARD": "OFF"
+      }
+    },
+    {
       "name": "windows-msvc-debug",
       "inherits": "windows-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "windows-coverage",
+      "inherits": "windows-base",
+      "description": "Like linux-coverage, for the code only Windows builds (scripts/coverage.ps1 runs it all). The MSVC presets check warnings.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "GOMPEIFIELD_WERROR": "OFF",
+        "GOMPEIFIELD_COVERAGE": "ON",
+        "GOMPEIFIELD_PYTHON": "OFF",
+        "GOMPEIFIELD_DASHBOARD": "OFF"
       }
     },
     {
@@ -116,8 +141,16 @@
       "configurePreset": "linux-asan"
     },
     {
+      "name": "linux-coverage",
+      "configurePreset": "linux-coverage"
+    },
+    {
       "name": "windows-msvc-debug",
       "configurePreset": "windows-msvc-debug"
+    },
+    {
+      "name": "windows-coverage",
+      "configurePreset": "windows-coverage"
     },
     {
       "name": "windows-msvc-release",
@@ -163,9 +196,19 @@
       }
     },
     {
+      "name": "linux-coverage",
+      "inherits": "test-base",
+      "configurePreset": "linux-coverage"
+    },
+    {
       "name": "windows-msvc-debug",
       "inherits": "test-base",
       "configurePreset": "windows-msvc-debug"
+    },
+    {
+      "name": "windows-coverage",
+      "inherits": "test-base",
+      "configurePreset": "windows-coverage"
     },
     {
       "name": "windows-msvc-release",

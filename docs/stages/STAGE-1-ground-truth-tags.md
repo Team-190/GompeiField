@@ -12,8 +12,8 @@ Track tagged robots on half a field with the accuracy and latency targets in the
 - A robot top-plate design and an upward mark plate design (printable, with mounting notes), and both reserved tag ID ranges in the field config schema
 - A mark placement guide for the season's field elements: which element tops get marks, and where wall marks help the edge cameras
 - Per-tag layout uncertainty in the field config schema (the priors for the field solve)
-- `tools/groundtruth/`: capture (UVC + GenICam, trigger/PTP support), intrinsics calibration, the joint field solve (ceiling and bridge camera poses, upward marks, field tags, robots as links), live re-localization, `export-tag-layout`, AprilTag pipeline, multi-view triangulation, SE(2) rigid-body solve, EKF tracker with tag-based ID, NT4 outputs, `ws-h264` + MJPEG stream servers, stitched top-down view
-- `testing/scenes/`: synthetic multi-camera scene generator with exact ground truth
+- `tools/groundtruth/`: capture (UVC + GenICam, trigger/PTP support), intrinsics calibration, the joint field solve (ceiling and bridge camera poses, upward marks, field tags, robots as links), live re-localization, `export-tag-layout`, AprilTag pipeline, multi-view triangulation, rigid-body robot solves in 2D (SE(2)) and 3D (6-DoF), EKF tracker with tag-based ID and velocity, NT4 outputs (`struct:ChassisSpeeds` added to both SDKs), `ws-h264` + MJPEG stream servers, stitched top-down view
+- `tools/groundtruth/scenes/`: synthetic multi-camera scene generator with exact ground truth
 - First recorded dataset, with surveyed ground truth, in Git LFS
 - Measured coverage and sizing table, replacing the estimates in the design doc
 
@@ -31,6 +31,7 @@ Track tagged robots on half a field with the accuracy and latency targets in the
 10. Video: raw `ws-h264` + MJPEG, then the floor-warp mosaic for the stitched view.
 11. Recorded dataset with a surveyed test robot. Add it to nightly CI, with a short slice on PRs.
 12. Latency measurement with the LED rig. Add the latency threshold to CI.
+13. Measure 3D accuracy (z, roll, pitch) with one camera and with overlapping cameras, and check that the 3D covariance matches the real error. Then decide whether to set a target for it.
 
 ## Tests that must exist
 

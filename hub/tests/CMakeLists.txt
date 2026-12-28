@@ -64,6 +64,7 @@ add_executable(
   gompeifield_integration_tests
   integration/hub_integration_test.cpp
   integration/bundle_integration_test.cpp
+  integration/hub_errors_test.cpp
 )
 target_link_libraries(
   gompeifield_integration_tests
@@ -106,4 +107,11 @@ if(NOT WIN32 AND GOMPEIFIELD_TLS AND GF_PYTHON3)
       $<TARGET_FILE:gompeifield_cli> "${CMAKE_BINARY_DIR}/tools/cpp" "${GF_PYTHON3}"
   )
   set_tests_properties(cli.gompeifield PROPERTIES LABELS integration TIMEOUT 180)
+  add_test(
+    NAME cli.errors
+    COMMAND
+      "${CMAKE_CURRENT_SOURCE_DIR}/integration/cli_errors_test.sh" $<TARGET_FILE:gompeifieldd>
+      $<TARGET_FILE:gompeifield_cli> "${GF_PYTHON3}"
+  )
+  set_tests_properties(cli.errors PROPERTIES LABELS integration TIMEOUT 120)
 endif()

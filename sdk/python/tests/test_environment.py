@@ -62,3 +62,13 @@ def test_manifest() -> None:
         ManifestInfo.load("does-not-exist.toml")
     assert resolve_topic("t1", "a/b") == "/GompeiField/t1/a/b"
     assert resolve_topic("t1", "/Other/x") == "/Other/x"
+
+
+def test_broken_manifests(tmp_path: Path) -> None:
+    file = tmp_path / "gompeifield-tool.toml"
+    file.write_text("[tool")
+    with pytest.raises(SdkError, match="can't parse"):
+        ManifestInfo.load(file)
+    file.write_text('[tool]\nname = "No id"\n')
+    with pytest.raises(SdkError, match="no tool.id"):
+        ManifestInfo.load(file)

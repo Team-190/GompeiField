@@ -75,6 +75,7 @@ std::optional<std::chrono::system_clock::time_point> parseRfc3339(std::string_vi
   }
   std::size_t pos = 19;
   long long nanos = 0;
+  // LCOV_EXCL_BR_LINE: there are at least 20 characters
   if (pos < text.size() && text[pos] == '.') {
     ++pos;
     long long scale = 100'000'000;

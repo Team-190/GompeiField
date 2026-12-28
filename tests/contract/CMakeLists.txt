@@ -47,3 +47,25 @@ gtest_discover_tests(
   DISCOVERY_MODE PRE_TEST
   PROPERTIES LABELS "contract;integration" TIMEOUT 180
 )
+
+# Started by hand, without the hub's environment: a plain message and exit 1.
+add_test(NAME hellofield.cpp.by_hand COMMAND hellofield_cpp)
+set(_gf_by_hand hellofield.cpp.by_hand)
+if(GF_PYTHON_FOUND)
+  add_test(
+    NAME hellofield.python.by_hand
+    COMMAND "${GF_PYTHON_EXECUTABLE}" "${CMAKE_BINARY_DIR}/tools/python/hellofield/hellofield.py"
+  )
+  set_tests_properties(
+    hellofield.python.by_hand
+    PROPERTIES ENVIRONMENT "PYTHONPATH=${GF_PYTHON_SDK_SRC}"
+  )
+  list(APPEND _gf_by_hand hellofield.python.by_hand)
+endif()
+set_tests_properties(
+  ${_gf_by_hand}
+  PROPERTIES
+    LABELS contract
+    PASS_REGULAR_EXPRESSION "hellofield: .*GOMPEIFIELD_HUB_URL"
+    ENVIRONMENT_MODIFICATION "GOMPEIFIELD_HUB_URL=unset:"
+)

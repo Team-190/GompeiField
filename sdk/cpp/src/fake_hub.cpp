@@ -90,6 +90,7 @@ struct FakeHub::Impl {
 
   void problem(const std::string& what) { problems.push_back(what); }
 
+  // LCOV_EXCL_BR_LINE: a race with the tool leaving
   bool sendLocked(const json& message) { return ws != nullptr && ws->send(message.to_string()); }
 
   json configureMessage() const {
@@ -168,6 +169,7 @@ struct FakeHub::Impl {
     } else if (type == "action.result") {
       const auto callId = message.get_value_or<std::string>("call_id", "");
       const auto it = calls.find(callId);
+      // LCOV_EXCL_BR_LINE: a second answer is a race with callAction()
       if (it == calls.end() || it->second) {
         problem("action.result for unknown call '" + callId + "'");
         return;
@@ -206,14 +208,16 @@ struct FakeHub::Impl {
       ws = &socket;
       registered = false;
     }
+    // LCOV_EXCL_LINE: it runs, but Clang loses count after the block above
     socket.set_read_timeout(0, 100'000);
     std::string text;
     while (true) {
       const auto result = socket.read(text);
       if (result == httplib::ws::ReadResult::Timeout) {
         const std::lock_guard<std::mutex> lock(mutex);
+        // LCOV_EXCL_BR_LINE: the server closes the connection first, nearly always
         if (stopping) {
-          break;
+          break;  // LCOV_EXCL_LINE: see above
         }
         continue;
       }
@@ -285,6 +289,7 @@ FakeHub::~FakeHub() {
     d.stopping = true;
   }
   d.server.stop();
+  // LCOV_EXCL_BR_LINE: the constructor started it
   if (d.serverThread.joinable()) {
     d.serverThread.join();
   }

@@ -290,6 +290,78 @@ id = "reset"
 label = "Reset"
 )";
 
+TEST(Manifest, RejectsATimeoutTooLongToCount) {
+  Parts parts;
+  parts.run += "startup_timeout = \"99999999999999999999s\"\n";
+  EXPECT_TRUE(hasIssue(load(parts), "/run/startup_timeout", "out of range"));
+}
+
+TEST(Manifest, KeepsDatesAndDecimalsInActionParams) {
+  Parts parts;
+  parts.extra =
+      "[[actions]]\nid = \"go\"\nlabel = \"Go\"\n"
+      "params = { default = { at = 2026-12-28T10:30:00Z, day = 2026-12-28, speed = 1.5 } }\n";
+  const auto result = load(parts);
+  ASSERT_TRUE(result.ok()) << dump(result);
+  const auto& defaults = result.manifest->json["actions"][0]["params"]["default"];
+  EXPECT_EQ(defaults["at"].as<std::string>(), "2026-12-28T10:30:00Z");
+  EXPECT_EQ(defaults["day"].as<std::string>(), "2026-12-28");
+  EXPECT_EQ(defaults["speed"].as<double>(), 1.5);
+}
+
+TEST(Manifest, RestartPolicyNamesMatchTheSchema) {
+  using gompeifield::manifest::toString;
+  EXPECT_EQ(toString(RestartPolicy::kOnFailure), "on-failure");
+  EXPECT_EQ(toString(RestartPolicy::kAlways), "always");
+  EXPECT_EQ(toString(RestartPolicy::kNever), "never");
+}
+
+TEST(Manifest, WidgetsShowOnlyTheTypesTheyCan) {
+  const std::string types[] = {"int",           "double",          "float",
+                               "boolean",       "string",          "struct:Pose2d",
+                               "struct:Pose3d", "struct:Pose2d[]", "struct:Pose3d[]"};
+  const std::pair<std::string, std::vector<bool>> kinds[] = {
+      {"value", {true, true, true, true, true, false, false, false, false}},
+      {"boolean", {false, false, false, true, false, false, false, false, false}},
+      {"graph", {true, true, true, false, false, false, false, false, false}},
+      {"field", {false, false, false, false, false, true, true, true, true}},
+  };
+  for (const auto& [kind, shows] : kinds) {
+    for (std::size_t i = 0; i < std::size(types); ++i) {
+      Parts parts;
+      parts.extra = "[[nt.publishes]]\ntopic = \"x\"\ntype = \"" + types[i] +
+                    "\"\n[[ui.panels]]\nid = \"main\"\nlabel = \"Main\"\n" +
+                    "widgets = [{ kind = \"" + kind + "\", topic = \"x\" }]\n";
+      EXPECT_EQ(load(parts).ok(), shows[i]) << kind << " " << types[i] << "\n" << dump(load(parts));
+    }
+  }
+}
+
+TEST(Manifest, APanelsActionMustExist) {
+  Parts parts;
+  parts.extra = R"(
+[[ui.panels]]
+id = "main"
+label = "Main"
+widgets = [{ kind = "action", action = "go" }]
+)";
+  EXPECT_TRUE(hasIssue(load(parts), "/ui/panels/0/widgets/0/action", "no action 'go'"));
+}
+
+TEST(Manifest, AnEmptyTopicIsTheToolsOwnFolder) {
+  const auto result = load(Parts{});
+  ASSERT_TRUE(result.ok()) << dump(result);
+  EXPECT_EQ(resolveTopic(*result.manifest, {"", "int"}), "/GompeiField/test-tool/");
+}
+
+TEST(Manifest, SkipsPartsThatAreEmptyOrTheWrongShape) {
+  const ManifestLoader permissive(R"({"$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object"})");
+  const auto result = permissive.loadString("requires = 1\n" + Parts{}.toml() + "[ui]\n");
+  ASSERT_TRUE(result.ok()) << dump(result);
+  EXPECT_TRUE(result.manifest->dependsOn.empty());
+}
+
 }  // namespace
 
 TEST(Manifest, AcceptsDeclarativePanels) {

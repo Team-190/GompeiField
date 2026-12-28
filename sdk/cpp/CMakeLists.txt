@@ -26,13 +26,14 @@ if(BUILD_TESTING)
   add_executable(
     gompeifield_sdk_tests
     tests/environment_test.cpp
+    tests/fake_hub_test.cpp
     tests/geometry_test.cpp
     tests/manifest_nt_test.cpp
     tests/tool_test.cpp
   )
   target_link_libraries(
     gompeifield_sdk_tests
-    PRIVATE gompeifield::sdk_testing gompeifield::common GTest::gtest_main
+    PRIVATE gompeifield::sdk_testing gompeifield::common httplib::httplib GTest::gtest_main
   )
   target_compile_definitions(
     gompeifield_sdk_tests

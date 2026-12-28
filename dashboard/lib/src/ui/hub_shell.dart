@@ -94,6 +94,7 @@ class _ConnectionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, String text, Color? color) = switch (status) {
+      // coverage:ignore-line the switch covers every status
       StreamStatus.open when error == null => (Icons.circle, 'Live', Colors.green),
       StreamStatus.open => (Icons.error_outline, error!, Theme.of(context).colorScheme.error),
       StreamStatus.connecting => (Icons.sync, 'Connecting', null),

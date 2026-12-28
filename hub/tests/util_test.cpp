@@ -3,9 +3,11 @@
 #include <chrono>
 #include <filesystem>
 
+#include "faults.hpp"
 #include "gompeifield/util/files.hpp"
 #include "gompeifield/util/json_schema.hpp"
 #include "gompeifield/util/time.hpp"
+#include "temp_dir.hpp"
 
 namespace gompeifield::util {
 namespace {
@@ -78,10 +80,62 @@ TEST(Time, ParsesRfc3339) {
   EXPECT_EQ(parseRfc3339("2026-12-24T13:04:05.123-05:00"), expected);
   EXPECT_EQ(parseRfc3339(formatRfc3339(expected)), expected);
   EXPECT_EQ(parseRfc3339("1970-01-01T00:00:00Z"), system_clock::time_point{});
-  for (const char* bad : {"", "2026-12-24", "2026-12-24T18:04:05", "2026-13-01T00:00:00Z",
-                          "2026-12-24T18:04:05.Z", "2026-12-24T18:04:05Zjunk", "yesterday"}) {
+  EXPECT_EQ(parseRfc3339("2026-12-24t18:04:05.123z"), expected);
+  EXPECT_EQ(parseRfc3339("2026-12-24 18:04:05.123Z"), expected);
+  EXPECT_EQ(parseRfc3339("0000-01-01T00:00:00Z"), parseRfc3339("0000-01-01T00:00:00+00:00"));
+  const char* const kBad[] = {
+      "", "2026-12-24", "2026-12-24T18:04:05", "yesterday",
+      // Each part, not a number.
+      "x026-12-24T18:04:05Z", "2026-x2-24T18:04:05Z", "2026-12-x4T18:04:05Z",
+      "2026-12-24Tx8:04:05Z", "2026-12-24T18:x4:05Z", "2026-12-24T18:04:x5Z",
+      "2026-12-24T18:04:/5Z",
+      // Each separator, wrong.
+      "2026/12-24T18:04:05Z", "2026-12/24T18:04:05Z", "2026-12-24_18:04:05Z",
+      "2026-12-24T18.04:05Z", "2026-12-24T18:04.05Z",
+      // Each part, out of range.
+      "2026-00-01T00:00:00Z", "2026-13-01T00:00:00Z", "2026-12-00T00:00:00Z",
+      "2026-12-32T00:00:00Z", "2026-12-24T24:00:00Z", "2026-12-24T00:60:00Z",
+      "2026-12-24T00:00:61Z",
+      // Fractions and time zones.
+      "2026-12-24T18:04:05.Z", "2026-12-24T18:04:05.1", "2026-12-24T18:04:05.1/",
+      "2026-12-24T18:04:05Zjunk", "2026-12-24T18:04:05 UTC", "2026-12-24T18:04:05+x1:00",
+      "2026-12-24T18:04:05+01", "2026-12-24T18:04:05+01.00", "2026-12-24T18:04:05+01:x0",
+      "2026-12-24T18:04:05+25:00", "2026-12-24T18:04:05+01:60"};
+  for (const char* bad : kBad) {
     EXPECT_FALSE(parseRfc3339(bad).has_value()) << bad;
   }
+}
+
+TEST(Files, AtomicWriteSaysWhatWentWrong) {
+  gompeifield::testing::TempDir tmp;
+  std::string error;
+  tmp.write("a-file", "x");
+  EXPECT_FALSE(writeFileAtomic(tmp.path() / "a-file" / "config.json", "x", &error));
+  EXPECT_NE(error.find("can't create"), std::string::npos) << error;
+
+  tmp.write("a-folder/inside", "x");
+  EXPECT_FALSE(writeFileAtomic(tmp.path() / "a-folder", "x", &error));
+  EXPECT_NE(error.find("can't replace"), std::string::npos) << error;
+  EXPECT_FALSE(writeFileAtomic(tmp.path() / "a-folder", "x"));  // the message is optional
+
+  // The name fits, but not with the temporary file's suffix.
+  const auto tooLong = tmp.path() / std::string(250, 'n');
+  EXPECT_FALSE(writeFileAtomic(tooLong, "x", &error));
+  EXPECT_NE(error.find("can't write"), std::string::npos) << error;
+  EXPECT_FALSE(writeFileAtomic(tooLong, "x", &error, FileAccess::kOwnerOnly));
+  EXPECT_NE(error.find("can't restrict"), std::string::npos) << error;
+
+#ifndef _WIN32
+  tmp.write("disk/config.json", "old");
+  {
+    const gompeifield::testing::FullDisk full;
+    EXPECT_FALSE(writeFileAtomic(tmp.path() / "disk/config.json", "new", &error));
+  }
+  EXPECT_NE(error.find("write failed"), std::string::npos) << error;
+  EXPECT_EQ(readFile(tmp.path() / "disk/config.json"), "old");
+  const auto entries = std::filesystem::directory_iterator(tmp.path() / "disk");
+  EXPECT_EQ(std::distance(begin(entries), end(entries)), 1);  // no temporary file left
+#endif
 }
 
 }  // namespace

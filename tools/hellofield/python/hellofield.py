@@ -69,7 +69,7 @@ def main() -> int:
     return tool.run()
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no branch - only ever run, not imported
     try:
         sys.exit(main())
     except Exception as e:  # noqa: BLE001 - report setup errors plainly, exit as a crash

@@ -46,6 +46,7 @@ inline std::filesystem::path systemConfigPath() {
 inline std::filesystem::path installedConfig() {
   std::error_code ec;
   auto path = systemConfigPath();
+  // LCOV_EXCL_BR_LINE: depends on what the machine has installed
   return !path.empty() && std::filesystem::is_regular_file(path, ec) ? path
                                                                      : std::filesystem::path();
 }

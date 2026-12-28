@@ -60,7 +60,6 @@ class BundleStore {
   // The current version of each installed tool. Leftovers in .staging are
   // cleared.
   ScanResult scan(const manifest::ManifestLoader& loader, std::string_view platform);
-  [[nodiscard]] const std::filesystem::path& root() const { return root_; }
 
  private:
   bool writeVersions(const std::string& id, const Versions& versions, std::string* error);

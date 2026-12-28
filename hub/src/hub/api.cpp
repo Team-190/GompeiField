@@ -24,13 +24,14 @@ using supervisor::ToolState;
 bool Connection::send(const json& message) {
   const std::lock_guard<std::mutex> lock(mutex_);
   if (ws_ == nullptr || !ws_->is_open()) {
-    return false;
+    return false;  // LCOV_EXCL_LINE: a race with the other end closing
   }
   return ws_->send(message.to_string());
 }
 
 void Connection::close(const std::string& reason) {
   const std::lock_guard<std::mutex> lock(mutex_);
+  // LCOV_EXCL_BR_LINE: a race with the other end closing
   if (ws_ != nullptr && ws_->is_open()) {
     ws_->close(httplib::ws::CloseStatus::PolicyViolation, reason);
   }
@@ -39,11 +40,6 @@ void Connection::close(const std::string& reason) {
 void Connection::detach() {
   const std::lock_guard<std::mutex> lock(mutex_);
   ws_ = nullptr;
-}
-
-bool Connection::open() const {
-  const std::lock_guard<std::mutex> lock(mutex_);
-  return ws_ != nullptr && ws_->is_open();
 }
 
 namespace {
@@ -129,7 +125,7 @@ std::string timeSyncSource() {
 #else
   std::error_code ec;
   if (fs::exists("/run/chrony", ec) || fs::exists("/var/run/chrony", ec)) {
-    return "chrony";
+    return "chrony";  // LCOV_EXCL_LINE: depends on the machine running the tests
   }
   return "none";
 #endif
@@ -206,8 +202,10 @@ void runToolChannel(Hub::Impl& hub, httplib::ws::WebSocket& ws,
     const std::lock_guard<std::mutex> lock(hub.stateMutex);
     const auto found = hub.tools.find(toolId);
     if (found == hub.tools.end()) {
+      // LCOV_EXCL_START: a race with the tool being removed
       connection->close("tool '" + toolId + "' was removed");
       return;
+      // LCOV_EXCL_STOP
     }
     expectedSha = found->second->tool->manifestSha256;
   }
@@ -218,7 +216,8 @@ void runToolChannel(Hub::Impl& hub, httplib::ws::WebSocket& ws,
 
   bool registered = false;
   std::string text;
-  while (!hub.stopping) {
+  // LCOV_EXCL_BR_LINE: a safety net, a stopped tool has closed its channel
+  while (!hub.toolsStopped) {
     const auto result = ws.read(text);
     if (result == httplib::ws::ReadResult::Timeout) {
       continue;
@@ -261,6 +260,7 @@ void runToolChannel(Hub::Impl& hub, httplib::ws::WebSocket& ws,
       }
       bool supported = false;
       for (const char* version : kSupportedSdkVersions) {
+        // LCOV_EXCL_BR_LINE: there is only one version so far
         supported = supported || sdk == version;
       }
       if (!supported) {
@@ -333,6 +333,7 @@ void runToolChannel(Hub::Impl& hub, httplib::ws::WebSocket& ws,
       {
         const std::lock_guard<std::mutex> lock(hub.callsMutex);
         const auto it = hub.calls.find(callId);
+        // LCOV_EXCL_BR_LINE: call ids are random, so no other tool knows one
         if (it != hub.calls.end() && it->second->toolId == toolId && !it->second->done) {
           waiting = true;
           it->second->done = true;
@@ -370,6 +371,7 @@ void runSubscriberChannel(Hub::Impl& hub, httplib::ws::WebSocket& ws,
     hub.subscribers.insert(connection);
   }
   std::string text;
+  // LCOV_EXCL_BR_LINE: the hub closes the connection when it stops
   while (!hub.stopping) {
     const auto result = ws.read(text);
     if (result == httplib::ws::ReadResult::Fail) {
@@ -437,6 +439,7 @@ void Hub::Impl::setUpRoutes() {
   });
 
   svr.set_exception_handler([this](const Request& req, Response& res, std::exception_ptr ep) {
+    // LCOV_EXCL_START: a safety net, no handler throws
     std::string what = "unknown error";
     try {
       if (ep) {
@@ -448,6 +451,7 @@ void Hub::Impl::setUpRoutes() {
     }
     log(LogLevel::kError, req.method + " " + req.path + ": " + what);
     problem(res, 500, "Internal Server Error", what);
+    // LCOV_EXCL_STOP
   });
 
   svr.Get("/api/v1/hub", [this](const Request&, Response& res) { sendJson(res, hubInfo()); });
@@ -510,8 +514,10 @@ void Hub::Impl::setUpRoutes() {
     event.reply = promise;
     post(std::move(event));
     if (future.wait_for(std::chrono::seconds(30)) != std::future_status::ready) {
+      // LCOV_EXCL_START: needs the hub to hang for 30 s
       problem(res, 503, "Service Unavailable", "the hub didn't get to the request in time");
       return;
+      // LCOV_EXCL_STOP
     }
     const auto reply = future.get();
     if (reply.status >= 400) {
@@ -591,6 +597,7 @@ void Hub::Impl::setUpRoutes() {
     detail["last_rollback"] = tool.lastRollback;
     detail["upgrading"] = tool.pending.has_value() || tool.removeWhenStopped;
     detail["on_probation"] = tool.onProbation;
+    // LCOV_EXCL_BR_LINE: a race with the process ending
     detail["pid"] = tool.process && tool.process->running() ? json(tool.pid) : json::null();
     json streams(jsoncons::json_array_arg);
     for (const auto& stream : tool.streams) {
@@ -762,12 +769,14 @@ void Hub::Impl::setUpRoutes() {
              message["call_id"] = callId;
              message["action"] = action;
              message["params"] = *params;
+             // LCOV_EXCL_START: a race with the tool disconnecting
              if (!connection->send(message)) {
                const std::lock_guard<std::mutex> lock(callsMutex);
                calls.erase(callId);
                problem(res, 409, "Conflict", "tool '" + id + "' isn't connected");
                return;
              }
+             // LCOV_EXCL_STOP
              if (future.wait_for(options.actionTimeout) != std::future_status::ready) {
                const std::lock_guard<std::mutex> lock(callsMutex);
                calls.erase(callId);
@@ -914,6 +923,7 @@ void Hub::Impl::setUpRoutes() {
     ws.set_read_timeout(1, 0);  // so handlers notice the hub stopping
     const auto token = bearerToken(req);
     if (!token.empty()) {
+      // LCOV_EXCL_BR_LINE: a race with the tool ending: checked above
       if (const auto toolId = tokens.toolFor(token)) {
         runToolChannel(*this, ws, connection, *toolId);
       }

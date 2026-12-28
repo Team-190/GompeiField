@@ -44,6 +44,7 @@ TEST(DependencyOrder, DuplicateIds) {
   const auto result = orderByDependencies({{"a", {}}, {"a", {}}});
   EXPECT_FALSE(result.ok());
   EXPECT_EQ(result.duplicateIds, Ids{"a"});
+  EXPECT_NE(result.describe().find("\"a\" is installed more than once"), std::string::npos);
 }
 
 TEST(DependencyOrder, ReportsCycle) {
@@ -60,6 +61,25 @@ TEST(DependencyOrder, CycleBehindAChain) {
   const auto result = orderByDependencies({{"x", {"y"}}, {"y", {"z"}}, {"z", {"y"}}});
   ASSERT_FALSE(result.ok());
   EXPECT_EQ(result.cycle, (Ids{"y", "z", "y"}));
+}
+
+TEST(DependencyOrder, CycleNextToADependencyThatsFine) {
+  const auto result = orderByDependencies({{"a", {"aa", "b"}}, {"aa", {}}, {"b", {"a"}}});
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.cycle, (Ids{"a", "b", "a"}));
+}
+
+TEST(DependencyOrder, NamesADuplicateOnce) {
+  const auto result = orderByDependencies({{"a", {}}, {"a", {}}, {"a", {}}});
+  EXPECT_EQ(result.duplicateIds, Ids{"a"});
+}
+
+TEST(DependencyOrder, CyclePastToolsAlreadyLookedAt) {
+  // Both a and ab need aa, which is fine, and so is 0.
+  const auto result = orderByDependencies(
+      {{"0", {}}, {"a", {"aa", "ab"}}, {"aa", {}}, {"ab", {"aa", "b"}}, {"b", {"a"}}});
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.cycle, (Ids{"a", "ab", "b", "a"}));
 }
 
 }  // namespace

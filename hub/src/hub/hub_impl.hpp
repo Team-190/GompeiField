@@ -58,7 +58,6 @@ class Connection {
   bool send(const jsoncons::json& message);
   void close(const std::string& reason);
   void detach();
-  [[nodiscard]] bool open() const;
 
  private:
   mutable std::mutex mutex_;
@@ -194,14 +193,14 @@ struct Hub::Impl {
   void watchProbation();
   void recomputeStartOrder();
   [[nodiscard]] std::optional<InstalledTool> folderCopy(const std::string& id);
-  bool anyAlive() const;
   void stopAllInOrder();
 
   HubOptions options;
   manifest::ManifestLoader loader;
   supervisor::SteadyTimeSource time;
   std::atomic<bool> stopRequested{false};
-  std::atomic<bool> stopping{false};
+  std::atomic<bool> stopping{false};      // tools are being stopped: no new work
+  std::atomic<bool> toolsStopped{false};  // until then, tools keep their channels
 
   int httpPort = 0;
   bool tlsEnabled = false;

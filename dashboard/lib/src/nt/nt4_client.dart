@@ -199,7 +199,7 @@ class NtClient {
   }
 
   void _dropped(int generation) {
-    if (generation != _generation) return;
+    if (generation != _generation) return; // coverage:ignore-line the subscription is cancelled first
     _socket = null;
     _sub = null;
     _scheduleRetry();
@@ -207,14 +207,11 @@ class NtClient {
 
   void _scheduleRetry() {
     status.value = NtStatus.disconnected;
-    if (!_running) return;
+    if (!_running) return; // coverage:ignore-line stopping changes the generation first
     final wait = _delay;
     _delay = _delay * 2 > const Duration(seconds: 10) ? const Duration(seconds: 10) : _delay * 2;
     _retry = Timer(wait, () => unawaited(_open()));
   }
-
-  @visibleForTesting
-  void handleMessage(Object? message) => _onMessage(message);
 
   void _onMessage(Object? message) {
     if (message is String) {

@@ -176,6 +176,7 @@ BOOL WINAPI consoleHandler(DWORD type) {
 }
 #else
 extern "C" void onSignal(int) {
+  // LCOV_EXCL_BR_LINE: a race with the hub starting or stopping
   if (auto* hub = g_hub.load()) {
     hub->requestStop();
   }
@@ -208,7 +209,7 @@ class SystemdNotifier {
     std::memcpy(addr.sun_path, path.data(), path.size());
     const int fd = ::socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
     if (fd < 0) {
-      return;
+      return;  // LCOV_EXCL_LINE: only fails out of file descriptors
     }
     ::sendto(fd, message.data(), message.size(), MSG_NOSIGNAL, reinterpret_cast<sockaddr*>(&addr),
              static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + path.size()));
@@ -521,12 +522,14 @@ int setPassword(Args& args) {
   // Run as root for an installed hub: hand the file to the data dir's owner
   // (the service user), or the hub couldn't read it.
   struct stat dirInfo{};
+  // LCOV_EXCL_START: only does anything for root, and the tests may not be
   if (::geteuid() == 0 && ::stat(dataDir->c_str(), &dirInfo) == 0 && dirInfo.st_uid != 0 &&
       ::chown(file.c_str(), dirInfo.st_uid, dirInfo.st_gid) != 0) {
     std::fprintf(stderr, "gompeifieldd set-password: can't give %s to the hub's user\n",
                  file.c_str());
     return kExitInvalid;
   }
+  // LCOV_EXCL_STOP
 #endif
   std::printf("field password saved to %s\n", file.string().c_str());
   return kExitOk;
@@ -597,10 +600,12 @@ int main(int argc, char** argv) {
       Args rest({args.begin() + 1, args.end()});
       return setPassword(rest);
     }
+    // LCOV_EXCL_START: a safety net, nothing above is known to throw
   } catch (const std::exception& e) {
     std::fprintf(stderr, "gompeifieldd: %s\n", e.what());
     return kExitInvalid;
   }
+  // LCOV_EXCL_STOP
 
   std::fprintf(stderr, "gompeifieldd: unknown command '%.*s'\n", static_cast<int>(args[0].size()),
                args[0].data());

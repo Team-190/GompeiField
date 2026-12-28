@@ -153,10 +153,12 @@ std::vector<Issue> extract(std::string_view archive, const fs::path& dest, const
   std::uint64_t total = 0;
   for (mz_uint i = 0; i < count; ++i) {
     mz_zip_archive_file_stat stat{};
+    // LCOV_EXCL_START: opening the archive already checked every entry
     if (!mz_zip_reader_file_stat(&zip.archive, i, &stat)) {
       issues.push_back({"", "can't read entry " + std::to_string(i) + ": " + zip.error()});
       continue;
     }
+    // LCOV_EXCL_STOP
     const std::string name = stat.m_filename;
     if (const auto why = checkEntryName(name)) {
       issues.push_back({name, *why});
@@ -177,6 +179,7 @@ std::vector<Issue> extract(std::string_view archive, const fs::path& dest, const
       continue;
     }
     std::string key = lower(name);
+    // LCOV_EXCL_BR_LINE: checkEntryName() refused empty names
     if (!key.empty() && key.back() == '/') {
       key.pop_back();
     }
@@ -303,6 +306,7 @@ Checked checkToolDir(const fs::path& dir, const manifest::ManifestLoader& loader
     // loadTool prefixes its messages with the manifest's path; the bundle's
     // own names read better.
     const std::string prefix = (dir / kManifestFileName).string() + ": ";
+    // LCOV_EXCL_BR_LINE: every error of loadTool() has it today
     if (error.starts_with(prefix)) {
       error.erase(0, prefix.size());
     }
@@ -317,12 +321,11 @@ std::optional<std::string> pack(const fs::path& dir, const fs::path& out) {
     return dir.string() + " isn't a folder";
   }
   std::vector<std::pair<std::string, fs::path>> files;
+  fs::path listing = dir;
   for (auto it = fs::recursive_directory_iterator(dir, ec);
        it != fs::recursive_directory_iterator(); it.increment(ec)) {
-    if (ec) {
-      return "can't list " + dir.string() + ": " + ec.message();
-    }
     const auto name = it->path().filename().string();
+    // LCOV_EXCL_BR_LINE: a file in a folder always has a name
     if (!name.empty() && name.front() == '.') {
       if (it->is_directory()) {
         it.disable_recursion_pending();
@@ -331,6 +334,9 @@ std::optional<std::string> pack(const fs::path& dir, const fs::path& out) {
     }
     if (it->is_symlink()) {
       return it->path().string() + " is a link; bundles can't hold links";
+    }
+    if (it->is_directory()) {
+      listing = it->path();  // what increment() opens next
     }
     if (!it->is_regular_file()) {
       continue;
@@ -341,12 +347,18 @@ std::optional<std::string> pack(const fs::path& dir, const fs::path& out) {
     }
     files.emplace_back(std::move(rel), it->path());
   }
+  // A folder that can't be opened ends the loop, as if it were the last one.
+  if (ec) {
+    return "can't list " + listing.string() + ": " + ec.message();
+  }
   std::sort(files.begin(), files.end());
 
   mz_zip_archive zip{};
+  // LCOV_EXCL_START: only fails out of memory
   if (!mz_zip_writer_init_heap(&zip, 0, 0)) {
     return "can't start the archive";
   }
+  // LCOV_EXCL_STOP
   const auto cleanup = [&](std::string error) -> std::optional<std::string> {
     mz_zip_writer_end(&zip);
     return error;
@@ -359,17 +371,20 @@ std::optional<std::string> pack(const fs::path& dir, const fs::path& out) {
     // A fixed time (2000-01-01), so packing the same files gives the same
     // bytes: the hub tells bundles apart by their hash.
     MZ_TIME_T fixed = 946684800;
+    // LCOV_EXCL_BR_LINE: only fails out of memory
     if (!mz_zip_writer_add_mem_ex_v2(&zip, rel.c_str(), contents->data(), contents->size(), nullptr,
                                      0, static_cast<mz_uint>(MZ_DEFAULT_LEVEL), 0, 0, &fixed,
                                      nullptr, 0, nullptr, 0)) {
+      // LCOV_EXCL_START: only fails out of memory
       return cleanup("can't add " + rel + ": " +
                      mz_zip_get_error_string(mz_zip_get_last_error(&zip)));
     }
+    // LCOV_EXCL_STOP
   }
   void* data = nullptr;
   size_t size = 0;
   if (!mz_zip_writer_finalize_heap_archive(&zip, &data, &size)) {
-    return cleanup("can't finish the archive");
+    return cleanup("can't finish the archive");  // LCOV_EXCL_LINE: only fails out of memory
   }
   // The finished buffer is ours now: miniz no longer frees it.
   const std::string bytes(static_cast<const char*>(data), size);

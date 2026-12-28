@@ -31,7 +31,7 @@ std::optional<Eigen::Vector2d> project(const Camera& camera, const Eigen::Vector
 }
 
 std::optional<Eigen::Vector3d> unprojectToPlane(const Camera& camera, const Eigen::Vector2d& pixel,
-                                                double planeHeight) {
+                                                units::meter_t planeHeight) {
   // The pixel as a direction in the camera's frame, at a depth of 1.
   const std::vector<cv::Point2d> pixels{{pixel.x(), pixel.y()}};
   std::vector<cv::Point2d> normalized;
@@ -41,7 +41,7 @@ std::optional<Eigen::Vector3d> unprojectToPlane(const Camera& camera, const Eige
   // Walk from the camera along that direction until the height is reached.
   const Eigen::Vector3d cameraPosition = camera.worldFromCamera.translation();
   const Eigen::Vector3d directionInWorld = camera.worldFromCamera.linear() * directionInCamera;
-  const double distance = (planeHeight - cameraPosition.z()) / directionInWorld.z();
+  const double distance = (planeHeight.value() - cameraPosition.z()) / directionInWorld.z();
   // Not finite: the direction runs level with the plane. Not positive: the
   // plane is behind the camera, or the camera is in it.
   if (!std::isfinite(distance) || distance <= 0) {

@@ -23,7 +23,8 @@ lint ──▶ build (matrix) ──▶ unit (matrix) ──▶ contract ──�
 |---|---|---|---|
 | `lint` | ✓ | | `clang-format`, `gersemi` (CMake format), `clang-tidy`, `ruff`, `mypy`, `dart format` and `flutter analyze` (dashboard), markdown link check, manifest/schema validation |
 | `build` | ✓ | ✓ | CMake presets for Debug, plus Release with sanitizers (ASan/UBSan on Linux). Python wheels, and the dashboard app for Linux and Windows (`flutter build`) |
-| `unit` | ✓ | ✓ | GoogleTest, pytest, `flutter test`. Coverage uploaded from the Linux job |
+| `unit` | ✓ | ✓ | GoogleTest, pytest, `flutter test` |
+| `coverage` | ✓ | ✓ | `scripts/coverage.sh`: every test again, counting lines and branches. Fails if any we ship wasn't run ([Coverage](#coverage)). On Windows, `scripts/coverage.ps1` only reports, for now. Both upload HTML reports |
 | `contract` | ✓ | | OpenAPI conformance, manifest ↔ NT topic checks, stream spec checks |
 | `integration` | ✓ | ✓ | Real hub plus tools in processes. The Linux-only parts are marked below |
 | `package-smoke` | ✓ | ✓ | Build the `.deb`s and the MSIs (`package-linux`, `package-windows`), then install them on a clean machine: an Ubuntu 26.04 container with systemd as PID 1, a fresh Windows runner. Checks the service, `hellofield`, the CLI, a killed hub taking its tools with it and coming back, the dashboard starting, and a clean uninstall (`packaging/tests/`) |
@@ -34,10 +35,33 @@ Dependency versions come from `versions.json`. A setup step for each OS (`script
 
 ### Merge rules
 
-- Required checks: `lint`, `build`, `unit`, `contract`, `integration` and `package-smoke`, on both OSes where they run there.
-- Coverage is reported on every PR. It's a gate only on new code in `hub/` and `sdk/` (target ≥ 80% line coverage for new lines), so the number can't be met by testing trivial code.
+- Required checks: `lint`, `build`, `unit`, `coverage`, `contract`, `integration` and `package-smoke`, on both OSes where they run there (but not `coverage` on Windows yet).
+- Every line and branch we ship is run by a test, or says why it can't be ([Coverage](#coverage)).
 - Test fixtures and datasets larger than 1 MB live in Git LFS.
 - A flaky test gets quarantined (marked and tracked in an issue) within a week, or fixed. Flaky tests are never retried silently.
+
+## Coverage
+
+100% of the lines and branches in `common/`, `hub/`, `sdk/`, `tools/` and `dashboard/lib/` must be run by some test, in C++, Python and Dart. Unit, integration, contract and conformance tests all count. A file no test loads counts as missed.
+
+```
+scripts/setup-python.sh --coverage   # once; on Ubuntu, also scripts/setup-ubuntu.sh --dashboard --coverage
+scripts/coverage.sh                  # runs every test, lists what was missed, fails if anything was
+```
+
+A branch is one way a decision can go. `if (a && b)` is one line but four branches: `a` true and false, `b` true and false. The script prints a missed one as `file:line:column: never true`.
+
+- **It's a floor, not the goal.** Code that ran isn't code that was checked: tests still have to assert what it does.
+- **C++** is measured with Clang, which lists only the decisions in the source. (GCC adds branches of its own that no test can reach.)
+- **Dart** is coarser. It reports whether each block, early `return` and `switch` arm ever ran, so it can't see that an `if` was never false, or into `&&`, `||` and `?:`.
+- **Leaving code out** needs a marker with the reason on the same line, and lint rejects one without. Only for what a test can't make happen, such as `fork` failing, or can't make happen reliably, such as a race:
+  - C++: `// LCOV_EXCL_LINE: <why>`, or `LCOV_EXCL_START: <why>` to `LCOV_EXCL_STOP`. To leave out only a line's branches: `// LCOV_EXCL_BR_LINE: <why>`. A marker on a line of its own is about the next line.
+  - Python: `# pragma: no cover - <why>`, or `# pragma: no branch - <why>`
+  - Dart: `// coverage:ignore-line <why>`, or `coverage:ignore-start <why>` to `coverage:ignore-end` (letters, digits and spaces only)
+  - The decision directly above left-out code is left out with it.
+- **Exceptions for now** are the `LIMITS` in `scripts/check_coverage.py`, each with its reason. Only the Windows job has one.
+- **Windows-only code** (`process_windows.cpp` and `_WIN32` blocks) is measured by `scripts/coverage.ps1` in its own job. It only reports so far: once the number is known, raise the `windows` limits to it, then to 100. Counts from processes that get killed are lost there, so some code may need a marker.
+- **Not measured:** the Flutter runners, which are generated.
 
 ## Unit tests
 

@@ -101,7 +101,9 @@ DependencyOrder orderByDependencies(const std::vector<DependencyNode>& nodes) {
     mark[id] = 2;
     return false;
   };
+  // LCOV_EXCL_BR_LINE: the loop always ends early, at the first one left
   for (const auto& [id, count] : remaining) {
+    // LCOV_EXCL_BR_LINE: the first one left always leads to the cycle
     if (count > 0 && mark[id] == 0 && visit(id)) {
       break;
     }

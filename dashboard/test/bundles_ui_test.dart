@@ -116,6 +116,9 @@ void main() {
     await pumpUntil(tester, () => find.textContaining("can't be installed").evaluate().isNotEmpty);
     expect(find.text("bad.gftool can't be installed"), findsOneWidget);
     expect(find.text('gompeifield-tool.toml: tool.version: must be a version'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text("bad.gftool can't be installed"), findsNothing);
     await finish(tester);
   });
 
@@ -147,6 +150,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('rollback')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(hub.requests.where((r) => r.$1 != 'GET'), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('rollback')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm:Roll back')));
     await pumpUntil(tester, () => hub.requests.any((r) => r.$2 == '/api/v1/tools/demo/rollback'));
     expect(hub.requests.last.$1, 'POST');
@@ -172,6 +180,11 @@ void main() {
     );
     await tester.pump();
     await pumpUntil(tester, () => find.byKey(const ValueKey('remove')).evaluate().isNotEmpty);
+    await tester.tap(find.byKey(const ValueKey('remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(hub.requests.where((r) => r.$1 != 'GET'), isEmpty);
     await tester.tap(find.byKey(const ValueKey('remove')));
     await tester.pumpAndSettle();
     expect(find.textContaining('config, logs and data are kept'), findsOneWidget);

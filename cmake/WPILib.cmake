@@ -1,6 +1,7 @@
 # Prebuilt WPILib C++ shared libraries (ntcore, wpinet, wpiutil) from WPILib's
 # Maven, pinned by version and SHA-256 in versions.json. Creates imported
-# targets wpilib::wpiutil, wpilib::wpinet and wpilib::ntcore.
+# targets wpilib::wpiutil, wpilib::wpinet and wpilib::ntcore, and the
+# headers-only wpilib::units (units/length.h and so on).
 #
 # Windows Debug builds use the "debug" artifacts so the MSVC runtime matches.
 # gf_copy_runtime_libs(<target>) copies the DLLs next to an executable on
@@ -95,6 +96,19 @@ set_property(
   PROPERTY INTERFACE_LINK_LIBRARIES "wpilib::wpinet;wpilib::wpiutil"
 )
 set(GF_WPILIB_RUNTIME_FILES "${GF_WPILIB_RUNTIME_FILES}" CACHE INTERNAL "WPILib shared libraries")
+
+# The units library comes inside wpimath's headers, next to WPILib's own copy of
+# Eigen. Only units and gcem (which units needs) are staged, so that copy can't
+# get mixed up with ours.
+_gf_wpi_fetch(wpimath headers)
+set(_staged "${CMAKE_BINARY_DIR}/wpilib/units")
+file(
+  COPY "${_gf_wpi_dir}/units" "${_gf_wpi_dir}/gcem.hpp" "${_gf_wpi_dir}/gcem_incl"
+  DESTINATION "${_staged}"
+)
+add_library(gf_wpilib_units INTERFACE)
+target_include_directories(gf_wpilib_units SYSTEM INTERFACE "${_staged}")
+add_library(wpilib::units ALIAS gf_wpilib_units)
 
 # OpenSSL DLLs (Shining Light layout: <root>/bin next to <root>/include).
 if(WIN32 AND GOMPEIFIELD_TLS)

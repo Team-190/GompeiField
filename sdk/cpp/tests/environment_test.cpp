@@ -67,6 +67,24 @@ TEST_F(EnvironmentTest, PlainHttpAndIpv6) {
   EXPECT_EQ(env.logLevel, LogLevel::kInfo);
 }
 
+TEST_F(EnvironmentTest, OnlyTakesBracketsOffInPairs) {
+  setEnv("GOMPEIFIELD_NT_SERVER", "[::1:5810");
+  EXPECT_EQ(Environment::fromProcess().ntHost, "[::1");
+}
+
+TEST(Environment, KeepsAnyOtherAddressAsItIs) {
+  Environment env;
+  env.hubUrl = "ws://127.0.0.1:5800";
+  EXPECT_EQ(env.webSocketUrl(), "ws://127.0.0.1:5800/api/v1/ws");
+}
+
+TEST_F(EnvironmentTest, ReadsEveryLogLevel) {
+  for (const auto level : {LogLevel::kDebug, LogLevel::kInfo, LogLevel::kWarn, LogLevel::kError}) {
+    setEnv("GOMPEIFIELD_LOG_LEVEL", toString(level));
+    EXPECT_EQ(Environment::fromProcess().logLevel, level) << toString(level);
+  }
+}
+
 TEST_F(EnvironmentTest, NamesWhatIsMissingOrWrong) {
   setEnv("GOMPEIFIELD_TOKEN", nullptr);
   try {
@@ -75,8 +93,16 @@ TEST_F(EnvironmentTest, NamesWhatIsMissingOrWrong) {
   } catch (const SdkError& e) {
     EXPECT_NE(std::string(e.what()).find("GOMPEIFIELD_TOKEN"), std::string::npos);
   }
+  setEnv("GOMPEIFIELD_TOKEN", "");  // as good as missing
+  EXPECT_THROW((void)Environment::fromProcess(), SdkError);
   setEnv("GOMPEIFIELD_TOKEN", "tok");
+  for (const char* server : {"127.0.0.1:0", "127.0.0.1:65536", ":5810"}) {
+    setEnv("GOMPEIFIELD_NT_SERVER", server);
+    EXPECT_THROW((void)Environment::fromProcess(), SdkError) << server;
+  }
   setEnv("GOMPEIFIELD_NT_SERVER", "no-port");
+  EXPECT_THROW((void)Environment::fromProcess(), SdkError);
+  setEnv("GOMPEIFIELD_NT_SERVER", "127.0.0.1:nt");
   EXPECT_THROW((void)Environment::fromProcess(), SdkError);
   setEnv("GOMPEIFIELD_NT_SERVER", "127.0.0.1:5810");
   setEnv("GOMPEIFIELD_HUB_URL", "ftp://x");

@@ -4,10 +4,14 @@ logs, NT4, and every way run() can end. Mirrors sdk/cpp/tests/tool_test.cpp."""
 from __future__ import annotations
 
 import dataclasses
+import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 import ntcore
 import pytest
+from websockets.sync.server import ServerConnection, serve
 
 from gompeifield import (
     EXIT_CONFIG_ERROR,
@@ -16,6 +20,7 @@ from gompeifield import (
     ActionResult,
     ConfigError,
     Health,
+    LogLevel,
     SdkError,
     Tool,
 )
@@ -207,3 +212,110 @@ def test_manifest_must_match_the_launch(hub: FakeHub) -> None:
         Tool(dataclasses.replace(hub.environment(), tool_id="someone-else"), manifest=MANIFEST)
     with pytest.raises(SdkError):
         Tool(hub.environment(), manifest="missing.toml")
+
+
+def test_raising_configure_is_a_crash(hub: FakeHub, tool: Tool) -> None:
+    @tool.on_configure
+    def configure(config, field_config):
+        raise RuntimeError("no camera")
+
+    assert Runner(tool).join() == EXIT_FAILURE
+    assert hub.wait_for_log("configure failed: no camera")
+
+
+def test_raising_shutdown_handler_is_logged(hub: FakeHub, tool: Tool) -> None:
+    @tool.on_shutdown
+    def on_shutdown():
+        raise RuntimeError("stuck motor")
+
+    runner = Runner(tool)
+    assert hub.wait_for_registration()
+    hub.shutdown()
+    assert runner.join() == EXIT_OK
+    assert hub.wait_for_log("shutdown handler failed: stuck motor")
+
+
+def test_action_returning_nonsense_is_a_failure(hub: FakeHub, tool: Tool) -> None:
+    tool.action("echo", lambda params: 5)
+    runner = Runner(tool)
+    assert hub.wait_for_registration()
+    reply = hub.call_action("echo")
+    assert reply is not None and not reply.ok and "returned int" in reply.message
+    hub.shutdown()
+    assert runner.join() == EXIT_OK
+
+
+def test_every_log_level(hub: FakeHub, capsys: pytest.CaptureFixture[str]) -> None:
+    env = dataclasses.replace(hub.environment(), log_level=LogLevel.INFO)
+    tool = Tool(env, manifest=MANIFEST)
+    tool.log.debug("too quiet")
+    tool.log.warn("a warning")
+    tool.log.error("an error")
+    tool.log.log(LogLevel.INFO, "the last one", n=1)
+    runner = Runner(tool)
+    assert hub.wait_for_log("the last one")
+    assert [line.level for line in hub.logs] == ["warn", "error", "info"]
+    hub.shutdown()
+    assert runner.join() == EXIT_OK
+    tool.log.info("after the end")  # nobody to send it to
+    assert "[info] after the end" in capsys.readouterr().err
+
+
+def test_accessors_and_bad_calls(hub: FakeHub, tool: Tool) -> None:
+    assert tool.environment.tool_id == "sdk-test"
+    assert tool.data_dir == hub.environment().data_dir
+    with pytest.raises(SdkError):
+        tool.every(0, lambda: None)
+    with pytest.raises(SdkError):
+        tool.every(1, lambda: None).set_period(0)
+    assert not tool.stopping
+    runner = Runner(tool)
+    assert hub.wait_for_registration()
+    hub.shutdown()
+    assert runner.join() == EXIT_OK
+    assert tool.stopping
+    with pytest.raises(SdkError, match="only be called once"):
+        tool.run()
+    assert not tool._send({"type": "heartbeat"})  # the channel is closed
+
+
+@contextmanager
+def scripted_hub(answer: Callable[[ServerConnection], None]) -> Iterator[str]:
+    """A server that takes a tool's registration, then does what `answer` does."""
+
+    def handle(ws: ServerConnection) -> None:
+        ws.recv()
+        answer(ws)
+        for _ in ws:
+            pass
+
+    with serve(handle, "127.0.0.1", 0) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.socket.getsockname()[1]}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_gives_up_when_the_hub_never_answers(hub: FakeHub, capsys: pytest.CaptureFixture[str]) -> None:
+    with scripted_hub(lambda ws: None) as url:
+        env = dataclasses.replace(hub.environment(), hub_url=url)
+        tool = Tool(env, manifest=MANIFEST, register_timeout=0.05)
+        tool.log.warn("never sent")
+        assert tool.run() == EXIT_FAILURE
+    shown = capsys.readouterr().err
+    assert "didn't accept the registration in time" in shown
+    assert "[warn] never sent" in shown
+
+
+def test_ignores_what_it_cant_read(hub: FakeHub) -> None:
+    def answer(ws: ServerConnection) -> None:
+        for message in (b"\x01", "not json", "[]", '{"type": "registered"}', '{"type": "event"}',
+                        '{"type": "shutdown"}'):
+            ws.send(message)
+
+    with scripted_hub(answer) as url:
+        env = dataclasses.replace(hub.environment(), hub_url=url)
+        assert Tool(env, manifest=MANIFEST).run() == EXIT_OK

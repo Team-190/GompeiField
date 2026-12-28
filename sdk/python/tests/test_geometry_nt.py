@@ -72,3 +72,34 @@ def test_schemas_match_wpilib_and_single_field_structs_round_trip() -> None:
     ]
     assert wpistruct.unpack(Rotation2d, wpistruct.pack(Rotation2d(0.25))) == Rotation2d(0.25)
     assert wpistruct.unpack(Pose2d, wpistruct.pack(Pose2d.of(1, 2, 3))) == Pose2d.of(1.0, 2.0, 3.0)
+
+
+def test_packs_into_a_buffer() -> None:
+    pose = Pose2d.of(1.5, -2.25, 0.5)
+    buffer = bytearray(24)
+    Pose2d.WPIStruct.packInto(pose, buffer)
+    assert bytes(buffer) == wpistruct.pack(pose)
+
+
+def test_has_every_basic_type(nt) -> None:
+    instance, _ = nt
+    topics = {"/t/d": "double", "/t/b": "boolean", "/t/s": "string", "/t/a": "double[]"}
+    wrapper = Nt(instance, "t", topics, topics)
+    assert wrapper.instance is instance
+    d = wrapper.subscribe_double("/t/d", 0.5)
+    b = wrapper.subscribe_boolean("/t/b", True)
+    s = wrapper.subscribe_string("/t/s", "none")
+    a = wrapper.subscribe("/t/a", "double[]")
+    assert (d.get(), b.get(), s.get()) == (0.5, True, "none")
+    publishers = (
+        wrapper.publish_double("/t/d"),
+        wrapper.publish_boolean("/t/b"),
+        wrapper.publish_string("/t/s"),
+        wrapper.publish("/t/a", "double[]"),
+    )
+    publishers[0].set(1.5)
+    publishers[1].set(False)
+    publishers[2].set("some")
+    publishers[3].setDoubleArray([1.0, 2.0])
+    assert (d.get(), b.get(), s.get()) == (1.5, False, "some")
+    assert list(a.getDoubleArray([])) == [1.0, 2.0]

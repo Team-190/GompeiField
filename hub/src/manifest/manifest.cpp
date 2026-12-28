@@ -102,7 +102,7 @@ std::string_view toString(RestartPolicy policy) {
     case RestartPolicy::kNever:
       return "never";
   }
-  return "on-failure";
+  return "on-failure";  // LCOV_EXCL_LINE: every policy is handled above
 }
 
 std::string resolveTopic(const Manifest& manifest, const NtTopic& topic) {
@@ -139,11 +139,12 @@ bool widgetShows(std::string_view kind, std::string_view type) {
   if (kind == "graph") {
     return type == "int" || type == "double" || type == "float";
   }
+  // LCOV_EXCL_BR_LINE: the schema only allows these kinds
   if (kind == "field") {
     return type == "struct:Pose2d" || type == "struct:Pose3d" || type == "struct:Pose2d[]" ||
            type == "struct:Pose3d[]";
   }
-  return false;
+  return false;  // LCOV_EXCL_LINE: the schema only allows these kinds
 }
 
 // Panels draw only what the tool itself declares: its own published topics,

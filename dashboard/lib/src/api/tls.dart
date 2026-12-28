@@ -62,9 +62,10 @@ Future<String> fetchFingerprint(String host, int port, {Duration timeout = const
       return true;
     },
   );
-  final cert = seen ?? socket.peerCertificate;
+  final cert = seen ?? socket.peerCertificate; // coverage:ignore-line all are bad without trusted roots
   socket.destroy();
   if (cert == null) {
+    // coverage:ignore-line a TLS server always sends one
     throw const TlsException('the hub sent no certificate');
   }
   return fingerprintOf(cert.der);

@@ -22,6 +22,7 @@ std::optional<InstalledTool> loadTool(const fs::path& toolDir,
   auto loaded = loader.loadString(*text);
   if (!loaded.ok()) {
     std::string description = loaded.describe(manifestPath.string());
+    // LCOV_EXCL_BR_LINE: an error always has a description
     while (!description.empty() && description.back() == '\n') {
       description.pop_back();
     }
@@ -96,7 +97,7 @@ std::optional<InstalledTool> loadTool(const fs::path& toolDir,
   std::error_code ec;
   fs::path dir = fs::absolute(toolDir, ec);
   if (ec) {
-    dir = toolDir;
+    dir = toolDir;  // LCOV_EXCL_LINE: only fails without a working directory
   }
   const auto digest = util::sha256(*text);
   InstalledTool tool{std::move(m),

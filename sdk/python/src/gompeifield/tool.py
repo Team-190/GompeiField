@@ -137,7 +137,7 @@ class _Worker:
 
     def post(self, task: Callable[[], None]) -> None:
         with self.cond:
-            if not self._stopping:
+            if not self._stopping:  # pragma: no branch - a guard, nothing posts after stop()
                 self._tasks.append(task)
                 self.cond.notify_all()
 
@@ -160,7 +160,8 @@ class _Worker:
             self._stopping = True
             self._active = False
             self.cond.notify_all()
-        if self._thread.is_alive() and threading.current_thread() is not self._thread:
+        on_worker = threading.current_thread() is self._thread
+        if self._thread.is_alive() and not on_worker:  # pragma: no branch - a guard, no callback stops it
             self._thread.join()
 
     def _loop(self) -> None:
@@ -344,7 +345,7 @@ class Tool:
 
     def _send_locked(self, message: Json) -> bool:
         if self._ws is None:
-            return False
+            return False  # pragma: no cover - a guard, nothing sends before connecting
         try:
             self._ws.send(json.dumps(message, default=str))
             return True
@@ -477,7 +478,7 @@ class Tool:
                         self._fail(EXIT_FAILURE, "the hub didn't accept the registration in time")
                     continue
                 except ConnectionClosed as e:
-                    if not self._stop.is_set():
+                    if not self._stop.is_set():  # pragma: no branch - a race with request_stop()
                         reason = e.rcvd.reason if e.rcvd is not None else ""
                         self._fail(
                             EXIT_FAILURE,

@@ -147,6 +147,7 @@ class EventStream {
 
   void _dropped(int generation) {
     if (generation != _generation) {
+      // coverage:ignore-line the subscription is cancelled first
       return;
     }
     _socket = null;
@@ -157,6 +158,7 @@ class EventStream {
 
   void _scheduleReconnect() {
     if (_stopped) {
+      // coverage:ignore-line stopping changes the generation first
       return;
     }
     final wait = _delay;

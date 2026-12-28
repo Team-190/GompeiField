@@ -12,6 +12,13 @@
 #include <thread>
 #include <vector>
 
+#ifndef _WIN32
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
 namespace gompeifield::platform {
 namespace {
 
@@ -138,6 +145,45 @@ TEST(ChildProcess, FailsCleanlyForMissingExecutable) {
   EXPECT_NE(error.find("gf-definitely-not-here"), std::string::npos) << error;
 }
 
+TEST(ChildProcess, SplitsLinesOnCrLfAndKeepsAnUnfinishedLastLine) {
+  Collector c;
+  auto child = ChildProcess::spawn(helper({"raw", "one\r\ntwo\nunfinished"}), c.outputHandler(),
+                                   c.exitHandler(), nullptr);
+  ASSERT_NE(child, nullptr);
+  EXPECT_EQ(c.waitForExit(), 0);
+  ASSERT_TRUE(c.waitForOutput(3));
+  child.reset();
+  EXPECT_EQ(c.out, (std::vector<std::string>{"one", "two", "unfinished"}));
+}
+
+#ifndef _WIN32
+TEST(ChildProcess, FailsCleanlyForAMissingWorkingDirectory) {
+  auto spec = helper({"cwd"});
+  spec.workingDirectory = std::filesystem::temp_directory_path() / "gf-definitely-not-here";
+  std::string error;
+  EXPECT_EQ(ChildProcess::spawn(spec, nullptr, nullptr, &error), nullptr);
+  EXPECT_NE(error.find("No such file"), std::string::npos) << error;
+}
+
+TEST(ChildProcess, FailsCleanlyWithoutFileDescriptors) {
+  rlimit before{};
+  ASSERT_EQ(::getrlimit(RLIMIT_NOFILE, &before), 0);
+  rlimit few = before;
+  // It needs three pipes, of two each: run out at every one of them.
+  const int next = ::dup(STDIN_FILENO);
+  ::close(next);
+  for (const int room : {0, 2, 4}) {
+    few.rlim_cur = static_cast<rlim_t>(next + room);
+    std::string error;
+    ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &few), 0);
+    const auto child = ChildProcess::spawn(helper({"exit", "0"}), nullptr, nullptr, &error);
+    ::setrlimit(RLIMIT_NOFILE, &before);
+    EXPECT_EQ(child, nullptr);
+    EXPECT_NE(error.find("pipe failed"), std::string::npos) << error;
+  }
+}
+#endif
+
 TEST(ChildProcess, KillEndsProcessAndGrandchildren) {
   const auto pidFile = std::filesystem::temp_directory_path() /
                        ("gf-grandchild-" + std::to_string(currentProcessId()) + ".pid");
@@ -163,6 +209,40 @@ TEST(ChildProcess, KillEndsProcessAndGrandchildren) {
   EXPECT_FALSE(processExists(pid));
   std::filesystem::remove(pidFile);
 }
+
+TEST(ChildProcess, HandlersAndTheReasonAreOptional) {
+  ProcessSpec missing;
+  missing.executable = "/no/such/program";
+  EXPECT_EQ(ChildProcess::spawn(missing, nullptr, nullptr, nullptr), nullptr);
+  for (const char* text : {"a line\n", "half a line"}) {
+    const auto child = ChildProcess::spawn(helper({"raw", text}), nullptr, nullptr, nullptr);
+    ASSERT_NE(child, nullptr);
+    EXPECT_TRUE(waitUntil([&] { return !child->running(); }));
+  }
+}
+
+#ifndef _WIN32
+TEST(ChildProcess, DoesntWaitForAGrandchildThatGotAway) {
+  Collector c;
+  auto child = ChildProcess::spawn(helper({"escape"}), c.outputHandler(), c.exitHandler(), nullptr);
+  ASSERT_NE(child, nullptr);
+  ASSERT_TRUE(c.waitForOutput(1));  // the grandchild's pid; it holds stdout open
+  const long grandchild = std::stol(c.out.at(0));
+  child.reset();
+  EXPECT_TRUE(processExists(grandchild));
+  ::kill(static_cast<pid_t>(grandchild), SIGKILL);
+}
+
+TEST(Platform, AZombieDoesntExist) {
+  EXPECT_FALSE(processExists(0));
+  const pid_t pid = ::fork();
+  if (pid == 0) {
+    ::_exit(0);
+  }
+  EXPECT_TRUE(waitUntil([&] { return !processExists(pid); }));
+  EXPECT_EQ(::waitpid(pid, nullptr, 0), pid);  // it was there all along
+}
+#endif
 
 TEST(ChildProcess, DestructorKillsRunningProcess) {
   Collector c;

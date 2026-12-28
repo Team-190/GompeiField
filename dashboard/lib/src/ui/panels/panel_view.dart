@@ -194,8 +194,10 @@ class _TopicWidgetState extends State<_TopicWidget> {
                 ),
               ],
             );
+          // coverage:ignore-start drawn above but the switch needs it
           case WidgetKind.action:
             return const SizedBox.shrink();
+          // coverage:ignore-end
         }
       },
     );

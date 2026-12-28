@@ -241,4 +241,33 @@ void main() {
       '': ['root'],
     });
   });
+
+  test('schemas that leave things out, and values of the wrong kind', () {
+    expect(buildForm({r'$ref': 'https://elsewhere/schema'}), isA<JsonNode>());
+    final node = buildForm({
+      'properties': {
+        'name': {'type': 'string'},
+        'teams': {
+          'items': {'type': 'integer'},
+          'minItems': 2,
+        },
+      },
+    });
+    expect(node, isA<ObjectNode>());
+    List<Object?> issues(Object? value) => [for (final i in validate(node, value)) '$i'];
+    expect(issues({'name': 5, 'teams': 'x'}), ['/name: Must be text', '/teams: Must be a list']);
+    expect(
+      issues({
+        'teams': [190],
+      }),
+      ['/teams: At least 2 items'],
+    );
+  });
+
+  test('issues compare and print', () {
+    const issue = Issue('/rate', 'too fast');
+    expect(issue, Issue('/rate', ['too', 'fast'].join(' ')));
+    expect(issue.hashCode, Issue('/rate', ['too', 'fast'].join(' ')).hashCode);
+    expect('$issue', '/rate: too fast');
+  });
 }

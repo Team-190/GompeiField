@@ -42,11 +42,15 @@ void main() {
       final statuses = <(StreamStatus, bool)>[];
       stream.events.listen(events.add);
       stream.statusChanges.listen(statuses.add);
-      stream.start();
+      stream
+        ..start()
+        ..start(); // already started
       await settle();
+      expect(attempts, 1);
       sockets.last.incoming
         ..add(event('tool.state', {'id': 'a', 'state': 'running'}, tool: 'a'))
         ..add('not json')
+        ..add([1, 2]) // binary
         ..add(jsonEncode({'type': 'registered'}))
         ..add(event('no.such.event', {}));
       await settle();
@@ -119,6 +123,18 @@ void main() {
       await settle();
       expect(connection.tools.containsKey('a'), isFalse);
       expect(connection.toolRevision['a'], 3);
+
+      // Events without their tool, or with something else in place of it, change nothing.
+      final before = changes;
+      incoming
+        ..add(event('tool.state', {'id': 'b', 'name': 'B', 'version': '1', 'state': 'running'}))
+        ..add(event('tool.state', 5, tool: 'b'))
+        ..add(event('tool.removed', null))
+        ..add(event('config.changed', {'version': 5}));
+      await settle();
+      expect(connection.tools, isEmpty);
+      expect(configs, hasLength(1));
+      expect(changes, before);
     });
 
     test('a 401 on a write ends the session', () {
@@ -154,12 +170,17 @@ void main() {
       await again.forget('https://a:5800');
       expect(again.hubs.single.url, 'https://b:5800');
 
+      await file.writeAsString('{"hubs": [{"name": "no address"}, {"url": "https://c:5800"}]}');
+      await again.load();
+      expect(again.hubs.single.url, 'https://c:5800');
+
       await file.writeAsString('{not json');
       await again.load();
       expect(again.hubs, isEmpty);
     });
 
     test('lives in the user config folder', () {
+      expect(Settings.defaultFile().path, endsWith('dashboard.json'));
       if (Platform.isWindows) return;
       expect(Settings.defaultFile({'XDG_CONFIG_HOME': '/x'}).path, '/x/gompeifield/dashboard.json');
       expect(Settings.defaultFile({'HOME': '/home/u'}).path, '/home/u/.config/gompeifield/dashboard.json');

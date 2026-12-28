@@ -51,6 +51,9 @@ TEST(Pbkdf2Sha256, Rfc7914) {
   EXPECT_EQ(toHex(pbkdf2Sha256("passwd", bytes("salt"), 1, 64)),
             "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"
             "49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783");
+  // A length that isn't a whole number of hashes: the start of the same bytes.
+  EXPECT_EQ(toHex(pbkdf2Sha256("passwd", bytes("salt"), 1, 20)),
+            "55ac046e56e3089fec1691c22544b605f9418521");
   EXPECT_EQ(toHex(pbkdf2Sha256("Password", bytes("NaCl"), 80000, 64)),
             "4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56"
             "a1d425a1225833549adb841b51c9b3176a272bdebba1d078478f62b397f33c8d");
@@ -62,7 +65,10 @@ TEST(Hex, RoundTripAndRejectsBadInput) {
   EXPECT_EQ(out, (std::vector<std::uint8_t>{0x00, 0xff, 0x7a, 0xa0}));
   EXPECT_EQ(toHex(out), "00ff7aa0");
   EXPECT_FALSE(fromHex("abc", out));
-  EXPECT_FALSE(fromHex("zz", out));
+  // Next to each range of digits, on either side, in either place.
+  for (const char* bad : {"zz", "0g", "g0", "/0", ":0", "@0", "G0", "`0"}) {
+    EXPECT_FALSE(fromHex(bad, out)) << bad;
+  }
 }
 
 TEST(Tokens, RandomAndRightLength) {

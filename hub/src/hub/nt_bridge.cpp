@@ -9,8 +9,37 @@
 
 #include <chrono>
 #include <ctime>
+#include <fstream>
+#include <string_view>
+#include <thread>
 
 namespace gompeifield::hub {
+
+namespace {
+
+constexpr std::string_view kRecordingEnd = "recording stopped";
+
+// Waits until everything logged so far is in the file. DataLogBackgroundWriter
+// can't say when it is, and drops what it hasn't written yet when it stops, so
+// this logs one last record and looks for it at the end of the file.
+void finishWriting(wpi::log::DataLogBackgroundWriter& log, const std::filesystem::path& file) {
+  log.AppendString(log.Start("GompeiField/recording", "string"), kRecordingEnd, 0);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  // LCOV_EXCL_BR_LINE: needs a full disk
+  while (std::chrono::steady_clock::now() < deadline) {
+    log.Flush();
+    std::ifstream in(file, std::ios::binary);
+    std::string end(kRecordingEnd.size(), '\0');
+    in.seekg(-static_cast<std::streamoff>(end.size()), std::ios::end);
+    in.read(end.data(), static_cast<std::streamsize>(end.size()));
+    if (end == kRecordingEnd) {
+      return;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+}
+
+}  // namespace
 
 struct NtBridge::Impl {
   std::mutex mutex;
@@ -30,21 +59,23 @@ struct NtBridge::Impl {
 
   ~Impl() {
     if (announcer) {
-      announcer->Stop();
+      announcer->Stop();  // LCOV_EXCL_LINE: needs an announced hub
     }
     if (logger != 0) {
+      // LCOV_EXCL_START: run() stops it first
       nt::NetworkTableInstance::StopEntryDataLog(logger);
       nt::NetworkTableInstance::StopConnectionDataLog(connectionLogger);
+      // LCOV_EXCL_STOP
     }
     if (log) {
-      log->Stop();
+      log->Stop();  // LCOV_EXCL_LINE: run() stops it first
     }
     recordAll.reset();
     tools.clear();
     hubVersion = {};
     fieldVersion = {};
     if (serverStarted) {
-      inst.StopServer();
+      inst.StopServer();  // LCOV_EXCL_LINE: run() stops it first
     }
     nt::NetworkTableInstance::Destroy(inst);
   }
@@ -64,6 +95,7 @@ void NtBridge::startServer(const std::string& bindAddress, int port,
 
 void NtBridge::stopServer() {
   const std::lock_guard<std::mutex> lock(impl_->mutex);
+  // LCOV_EXCL_BR_LINE: the hub starts it first
   if (impl_->serverStarted) {
     impl_->inst.StopServer();
     impl_->serverStarted = false;
@@ -72,6 +104,7 @@ void NtBridge::stopServer() {
 
 void NtBridge::publishHubVersion(const std::string& version) {
   const std::lock_guard<std::mutex> lock(impl_->mutex);
+  // LCOV_EXCL_BR_LINE: the hub calls this once
   if (!impl_->hubVersion) {
     impl_->hubVersion = impl_->inst.GetStringTopic("/GompeiField/hub/version").Publish();
   }
@@ -105,6 +138,7 @@ std::optional<std::filesystem::path> NtBridge::startRecording(const std::filesys
                                                               std::string* error) {
   const std::lock_guard<std::mutex> lock(impl_->mutex);
   if (impl_->recording) {
+    // LCOV_EXCL_BR_LINE: the hub always asks why
     if (error != nullptr) {
       *error = "already recording to " + impl_->recording->filename().string();
     }
@@ -143,7 +177,7 @@ std::optional<std::filesystem::path> NtBridge::stopRecording() {
     impl_->connectionLogger = 0;
   }
   if (impl_->log) {
-    impl_->log->Flush();
+    finishWriting(*impl_->log, *file);
     impl_->log->Stop();
     impl_->log.reset();
   }
@@ -157,6 +191,7 @@ std::optional<std::filesystem::path> NtBridge::recordingFile() const {
   return impl_->recording;
 }
 
+// LCOV_EXCL_START: would announce the test hub on the real network
 bool NtBridge::announce(const std::string& name, int httpPort,
                         const std::vector<std::pair<std::string, std::string>>& txt) {
   const std::lock_guard<std::mutex> lock(impl_->mutex);
@@ -169,5 +204,6 @@ bool NtBridge::announce(const std::string& name, int httpPort,
   impl_->announcer->Start();
   return true;
 }
+// LCOV_EXCL_STOP
 
 }  // namespace gompeifield::hub

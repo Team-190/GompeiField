@@ -42,7 +42,9 @@ class ChildProcess {
 
   // Kills the process group if it's still running and joins the helper
   // threads. Don't destroy a ChildProcess from inside its own handlers.
+  // LCOV_EXCL_START: GCC drops the call to an empty destructor
   virtual ~ChildProcess() = default;
+  // LCOV_EXCL_STOP
 
   [[nodiscard]] virtual long pid() const = 0;
   [[nodiscard]] virtual bool running() const = 0;

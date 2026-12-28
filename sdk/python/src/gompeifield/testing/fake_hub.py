@@ -140,7 +140,7 @@ class FakeHub:
         with self._cond:
             ws = self._ws
         if ws is not None:
-            ws.close()
+            ws.close()  # pragma: no cover - only older websockets leave it open
         self._nt.stopServer()
         ntcore.NetworkTableInstance.destroy(self._nt)
         if self._owns_data:
@@ -344,11 +344,11 @@ class FakeHub:
                 self._problem("action.result without result.ok")
                 self._calls[call_id] = ActionReply(False)
                 return True
-            if "data" in result and not isinstance(result["data"], dict):
+            data = result.get("data", {})
+            if not isinstance(data, dict):
                 self._problem("action.result data that isn't an object")
-            self._calls[call_id] = ActionReply(
-                result["ok"], str(result.get("message", "")), dict(result.get("data") or {})
-            )
+                data = {}
+            self._calls[call_id] = ActionReply(result["ok"], str(result.get("message", "")), data)
         else:
             self._problem(f"message of unknown type {kind!r}")
         return True

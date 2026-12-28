@@ -28,8 +28,6 @@ enum ToolState {
 
   static ToolState parse(String? text) =>
       values.firstWhere((s) => s.wire == text && s != unknown, orElse: () => unknown);
-
-  bool get active => this == starting || this == registering || this == running || this == degraded;
 }
 
 // Where a tool comes from: an installed .gftool bundle, or a folder in one of

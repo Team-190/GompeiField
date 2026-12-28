@@ -19,7 +19,7 @@ std::string_view toString(LogLevel level) {
     case LogLevel::kError:
       return "error";
   }
-  return "info";
+  return "info";  // LCOV_EXCL_LINE: every level is handled above
 }
 
 std::optional<LogLevel> parseLogLevel(std::string_view text) {
@@ -42,7 +42,7 @@ std::string_view toString(LogSource source) {
     case LogSource::kHub:
       return "hub";
   }
-  return "sdk";
+  return "sdk";  // LCOV_EXCL_LINE: every source is handled above
 }
 
 jsoncons::json LogLine::toJson() const {

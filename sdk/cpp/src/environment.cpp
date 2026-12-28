@@ -18,7 +18,7 @@ const char* toString(LogLevel level) {
     case LogLevel::kError:
       return "error";
   }
-  return "info";
+  return "info";  // LCOV_EXCL_LINE: every level is above
 }
 
 namespace {

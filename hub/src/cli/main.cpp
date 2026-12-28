@@ -71,7 +71,7 @@ void printUsage(std::FILE* out) {
       "  tool pack <dir> [-o <file>]    make a .gftool from a tool folder (no hub)\n"
       "  field get                      print the shared field config (JSON)\n"
       "  field set <file|->             replace it (its version is set for you)\n"
-      "  version                        this program's version\n"
+      "  version, --version             this program's version\n"
       "\n"
       "options:\n"
       "  --hub <url>            hub address (default: the installed hub, else\n"
@@ -142,6 +142,7 @@ std::optional<Target> resolveTarget(const Options& options) {
     if (target.url.find("://") == std::string::npos) {
       target.url = "https://" + target.url;
     }
+    // LCOV_EXCL_BR_LINE: it starts with a scheme
     while (!target.url.empty() && target.url.back() == '/') {
       target.url.pop_back();
     }
@@ -225,6 +226,7 @@ class Api {
     }
     if (!result) {
       const auto error = result.error();
+      // LCOV_EXCL_BR_LINE: both, with this httplib
       if (error == httplib::Error::SSLServerVerification || fingerprintRejected_) {
         std::fprintf(stderr, "gompeifield: %s's certificate isn't the one trusted (%s)\n",
                      target_.url.c_str(),
@@ -306,6 +308,7 @@ class Api {
       headers.emplace("Cookie", cookie_);
     }
     const auto result = client_.Get(path, headers);
+    // LCOV_EXCL_BR_LINE: needs the hub to go away between two looks
     return !result || result->status != 404;
   }
 
@@ -314,6 +317,7 @@ class Api {
   httplib::SSLVerifierResponse checkFingerprint(SSL* ssl) {
     X509* cert = SSL_get1_peer_certificate(ssl);
     if (cert == nullptr) {
+      // LCOV_EXCL_LINE: TLS servers always send one
       return httplib::SSLVerifierResponse::CertificateRejected;
     }
     unsigned char digest[EVP_MAX_MD_SIZE];
@@ -321,6 +325,7 @@ class Api {
     const bool ok = X509_digest(cert, EVP_sha256(), digest, &length) == 1;
     X509_free(cert);
     if (!ok) {
+      // LCOV_EXCL_LINE: only fails if OpenSSL is broken
       return httplib::SSLVerifierResponse::CertificateRejected;
     }
     static constexpr char kHex[] = "0123456789ABCDEF";
@@ -455,6 +460,7 @@ int waitForTool(Api& api, const Options& options, const std::string& id, int sec
       return kExitFailed;
     }
     outcome = done(*detail);
+    // LCOV_EXCL_BR_LINE: needs a tool that is stuck for a minute
     if (outcome || std::chrono::steady_clock::now() >= deadline) {
       break;
     }
@@ -467,8 +473,10 @@ int waitForTool(Api& api, const Options& options, const std::string& id, int sec
                 text(*detail, "state").c_str(), text(*detail, "source").c_str());
   }
   if (!outcome) {
+    // LCOV_EXCL_START: needs a tool that is stuck for a minute
     std::fprintf(stderr, "gompeifield: %s didn't settle within %d s\n", id.c_str(), seconds);
     return kExitFailed;
+    // LCOV_EXCL_STOP
   }
   return *outcome ? kExitOk : kExitFailed;
 }
@@ -554,15 +562,19 @@ int changeBundle(Api& api, const Options& options, const std::string& verb, cons
     // Gone once it has stopped.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
     bool gone = false;
+    // LCOV_EXCL_BR_LINE: needs a tool that is stuck for a minute
     while (!gone && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(std::chrono::milliseconds(250));
       gone = !api.exists("/api/v1/tools/" + id);
     }
+    // LCOV_EXCL_BR_LINE: needs a tool that is stuck for a minute
     if (gone) {
       std::printf("%s: removed\n", id.c_str());
     } else {
+      // LCOV_EXCL_START: needs a tool that is stuck for a minute
       std::fprintf(stderr, "gompeifield: %s is still there after 60 s\n", id.c_str());
       code = kExitFailed;
+      // LCOV_EXCL_STOP
     }
   } else {
     code = waitForTool(api, options, id, 60, [](const json& d) -> std::optional<bool> {
@@ -657,6 +669,7 @@ int toolCommand(Api& api, const Options& options) {
       }
       return state == want && (verb != "restart" || text(*result, "pid") != oldPid);
     };
+    // LCOV_EXCL_BR_LINE: needs a tool that is stuck for 30 s
     while (!done() && std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(std::chrono::milliseconds(250));
       result = api.request("GET", "/api/v1/tools/" + cmd[2]);
@@ -671,9 +684,11 @@ int toolCommand(Api& api, const Options& options) {
       std::printf("%s: %s\n", cmd[2].c_str(), state.c_str());
     }
     if (!done()) {
+      // LCOV_EXCL_START: needs a tool that is stuck for 30 s
       std::fprintf(stderr, "gompeifield: %s is %s, not %s, after 30 s\n", cmd[2].c_str(),
                    state.c_str(), want.c_str());
       return kExitFailed;
+      // LCOV_EXCL_STOP
     }
     return kExitOk;
   }
@@ -769,12 +784,15 @@ int main(int argc, char** argv) {
       ok = value(options.cacert);
     } else if (arg == "--config") {
       ok = value(options.config);
+    } else if (arg == "--version") {
+      options.command.emplace_back(arg);
     } else if (arg == "--json") {
       options.json = true;
     } else if (arg == "--password-stdin") {
       options.passwordStdin = true;
     } else if (arg == "-o" || arg == "--output") {
       ok = value(options.output);
+      // LCOV_EXCL_BR_LINE: one longer than a character is never "-"
     } else if (arg.size() > 1 && arg[0] == '-' && arg != "-") {
       std::fprintf(stderr, "gompeifield: unknown option '%s'\n", argv[i]);
       ok = false;
@@ -800,10 +818,12 @@ int main(int argc, char** argv) {
   if (name == "tool" && options.command.size() == 3 && options.command[1] == "pack") {
     try {
       return packBundle(options, options.command[2]);
+      // LCOV_EXCL_START: a safety net, packing reports its errors
     } catch (const std::exception& e) {
       std::fprintf(stderr, "gompeifield: %s\n", e.what());
       return kExitFailed;
     }
+    // LCOV_EXCL_STOP
   }
 
   try {

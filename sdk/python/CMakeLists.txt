@@ -47,6 +47,52 @@ if(NOT _gf_python_ok)
   return()
 endif()
 message(STATUS "Python SDK: ${_gf_python}")
+if(GOMPEIFIELD_COVERAGE)
+  # Everything that runs Python from here on goes through coverage.py.
+  execute_process(
+    COMMAND "${_gf_python}" -c "import coverage"
+    RESULT_VARIABLE _gf_python_result
+    OUTPUT_QUIET
+    ERROR_QUIET
+  )
+  if(NOT _gf_python_result EQUAL 0)
+    message(
+      FATAL_ERROR
+      "GOMPEIFIELD_COVERAGE needs coverage.py in ${_gf_python}: run scripts/setup-python.sh --coverage"
+    )
+  endif()
+  set(GF_PYTHON_REAL "${_gf_python}")
+  set(_gf_python "${CMAKE_BINARY_DIR}/python-coverage/python")
+  file(
+    CONFIGURE
+    OUTPUT "${_gf_python}"
+    CONTENT
+      [=[#!/bin/sh
+# Generated (sdk/python/CMakeLists.txt): Python, counting the lines it runs.
+if [ "$1" = -u ]; then
+  shift
+  export PYTHONUNBUFFERED=1
+fi
+case "$1" in
+  -c | - | "") exec "@GF_PYTHON_REAL@" "$@" ;;
+esac
+exec "@GF_PYTHON_REAL@" -m coverage run --rcfile="@PROJECT_SOURCE_DIR@/sdk/python/pyproject.toml" \
+  --data-file="@CMAKE_BINARY_DIR@/python-coverage/data" "$@"
+]=]
+    @ONLY
+  )
+  file(
+    CHMOD "${_gf_python}"
+    PERMISSIONS
+      OWNER_READ
+      OWNER_WRITE
+      OWNER_EXECUTE
+      GROUP_READ
+      GROUP_EXECUTE
+      WORLD_READ
+      WORLD_EXECUTE
+  )
+endif()
 set(GF_PYTHON_FOUND TRUE CACHE INTERNAL "")
 set(GF_PYTHON_EXECUTABLE "${_gf_python}" CACHE INTERNAL "")
 

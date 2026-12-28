@@ -17,6 +17,7 @@ class StateChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (Color bg, Color fg) = switch (state) {
+      // coverage:ignore-line the switch covers every state
       ToolState.running => (Colors.green.shade700, Colors.white),
       ToolState.degraded => (Colors.amber.shade700, Colors.black),
       ToolState.crashed || ToolState.configError => (scheme.error, scheme.onError),

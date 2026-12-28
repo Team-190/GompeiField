@@ -6,11 +6,13 @@
 #include <gtest/gtest.h>
 #include <httplib.h>
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <filesystem>
 #include <functional>
 #include <jsoncons/json.hpp>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -137,6 +139,10 @@ class HubFixture : public ::testing::Test {
   }
 
   Reply upload(const std::string& bytes, const std::string& type = "application/octet-stream") {
+    if (!client_) {
+      ADD_FAILURE() << "upload: the hub isn't running";
+      return {};
+    }
     httplib::Headers headers;
     if (!cookie_.empty()) {
       headers.emplace("Cookie", cookie_);
@@ -253,6 +259,9 @@ class HubFixture : public ::testing::Test {
                  "0"};
     spec.args.insert(spec.args.end(), extra.begin(), extra.end());
     spec.environment = platform::baseEnvironment();
+    for (const auto& [name, value] : environment_) {
+      spec.environment[name] = value;
+    }
     exitCode_.reset();
     std::string error;
     hub_ = platform::ChildProcess::spawn(
@@ -269,17 +278,49 @@ class HubFixture : public ::testing::Test {
     ASSERT_NE(hub_, nullptr) << error;
   }
 
+  // Set for every hub started from now on.
+  void setEnvironment(const std::string& name, const std::string& value) {
+    environment_[name] = value;
+  }
+
+  bool hubLogContains(const std::string& text) {
+    const std::lock_guard<std::mutex> lock(logMutex_);
+    return std::any_of(hubLog_.begin(), hubLog_.end(), [&](const std::string& line) {
+      return line.find(text) != std::string::npos;
+    });
+  }
+
+  std::vector<std::string> hubLog() {
+    const std::lock_guard<std::mutex> lock(logMutex_);
+    return {hubLog_.begin(), hubLog_.end()};
+  }
+
   void startHub(const std::vector<std::string>& extra = {}) {
-    spawnHub(extra);
-    ASSERT_NE(hub_, nullptr);
-    ASSERT_TRUE(waitUntil([&] { return std::filesystem::exists(readyFile_) || !hub_->running(); }))
-        << "hub didn't become ready";
+    // freePort()'s port can be taken again before the hub gets to it, when
+    // tests run in parallel. Then try another.
+    for (int attempt = 0; attempt < 5; ++attempt) {
+      const auto before = hubLog().size();
+      spawnHub(extra);
+      ASSERT_NE(hub_, nullptr);
+      ASSERT_TRUE(waitUntil([&] {
+        return std::filesystem::exists(readyFile_) || !hub_->running();
+      })) << "hub didn't become ready";
+      if (hub_->running()) {
+        break;
+      }
+      const std::string taken = "NT4 port " + std::to_string(ntPort_) + " is already in use";
+      const auto log = hubLog();
+      if (std::none_of(log.begin() + static_cast<std::ptrdiff_t>(before), log.end(),
+                       [&](const auto& line) { return line.find(taken) != std::string::npos; })) {
+        break;
+      }
+    }
     ASSERT_TRUE(hub_->running()) << "hub exited during startup";
     ready_ = json::parse(util::readFile(readyFile_).value_or("{}"));
     httpPort_ = ready_["http_port"].as<int>();
     scheme_ = ready_.get_value_or<std::string>("scheme", "http");
     client_ = std::make_unique<httplib::Client>(baseUrl());
-    client_->set_read_timeout(5, 0);
+    client_->set_read_timeout(30, 0);  // like the CLI: uploads are slow on a busy machine
     secure(*client_);
   }
 
@@ -323,12 +364,15 @@ class HubFixture : public ::testing::Test {
   [[nodiscard]] const json& ready() const { return ready_; }
   [[nodiscard]] const std::string& scheme() const { return scheme_; }
 
+  // Asks the hub to stop cleanly, and doesn't wait.
+  void requestStop() { util::writeFileAtomic(stopFile_, "stop"); }
+
   // Asks the hub to stop cleanly and waits for it. Returns its exit code.
   std::optional<int> stopHub(std::chrono::milliseconds timeout = 20s) {
     if (!hub_) {
       return std::nullopt;
     }
-    util::writeFileAtomic(stopFile_, "stop");
+    requestStop();
     waitUntil([&] { return !hub_->running(); }, timeout);
     if (hub_->running()) {
       ADD_FAILURE() << "hub didn't stop within " << timeout.count() << " ms";
@@ -348,6 +392,10 @@ class HubFixture : public ::testing::Test {
 
   Reply request(const std::string& method, const std::string& path, const std::string& body = {},
                 httplib::Headers headers = {}) {
+    if (!client_) {
+      ADD_FAILURE() << method << " " << path << ": the hub isn't running";
+      return {};
+    }
     if (!cookie_.empty()) {
       headers.emplace("Cookie", cookie_);
     }
@@ -434,6 +482,7 @@ class HubFixture : public ::testing::Test {
   int ntPort_ = 0;
   int httpPort_ = 0;
   std::string scheme_ = "http";
+  std::map<std::string, std::string> environment_;
   json ready_;
   std::filesystem::path caFile_;
   std::string cookie_;

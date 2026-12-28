@@ -31,7 +31,7 @@ Ground Truth is an **outside-in** tracking system: cameras fixed around the fiel
 
 ### Coverage sizing (first estimate)
 
-A 36h11 tag has 8×8 data cells inside a 1-cell black border, so 10 cells edge to edge. For reliable decoding we want at least ~2–3 px per cell, so **≥ 25 px across the tag** in the image after foreshortening.
+A 36h11 tag has 6×6 data cells inside a 1-cell black border, so its black square is 8 cells across. It also needs a 1-cell white border, which makes 10 cells edge to edge. Tag sizes here are the width of the black square. For reliable decoding we want about 3 px per cell, so **≥ 25 px across the black square** in the image after foreshortening.
 
 Pixel footprint at range *d*, horizontal FOV *θ*, image width *W*: `d · 2·tan(θ/2) / W`.
 
@@ -172,6 +172,10 @@ Ground Truth uses [OpenCV](https://opencv.org) (Apache 2.0) for the standard cam
 
 The field solve, tracking and re-localization are Ground Truth's own.
 
+### Units
+
+Single quantities (tag sizes, heights, angles, times) use WPILib's C++ units library, e.g. `units::meter_t`, so mixing up units doesn't compile. Eigen vectors and poses hold plain `double`s, always in metres. Only the units headers are taken from WPILib's `wpimath` package, because it carries its own copy of Eigen.
+
 ### Solver
 
 Ground Truth doesn't depend on TagSLAM itself, which is a ROS 2 package, because GompeiField tools don't run on ROS. It builds the same kind of problem directly in C++:
@@ -190,14 +194,14 @@ Pick one in Stage 1, after checking that it builds and runs on Windows (MSVC) as
               │                    │
               │                    └─▶ marks + field tags ──▶ calibration health + re-localization
               │                    └─▶ robot tags  ──▶ multi-view corner triangulation (+ links between cameras)
-              │                                         └─▶ rigid-body robot pose (SE(2), with known tag height)
+              │                                         └─▶ rigid-body robot pose, solved twice: 2D (SE(2), known tag height) and 3D (6-DoF)
               │
               ├─▶ ML path (fallback) ─▶ robot/bumper detection ─▶ ground-plane projection
               │                         └─▶ bumper colour (alliance) + number OCR (team)
               │
               └─▶ video path ─▶ encode raw feeds; warp to floor plane ─▶ stitched top-down mosaic
                                          │
- tag + ML measurements ─▶ tracker (one EKF per robot, SE(2) constant-acceleration model)
+ tag + ML measurements ─▶ tracker (per robot: a 2D EKF, constant-acceleration model, for pose and velocity; and a 3D pose filter)
                           + data association (gated nearest neighbour; JPDA if needed)
                           + ID assignment (tag ID > OCR > track continuity)
                                          │
@@ -207,10 +211,15 @@ Pick one in Stage 1, after checking that it builds and runs on Windows (MSVC) as
 
 Key choices:
 
-- **Robots are planar.** Robots drive on the floor, so poses are solved in SE(2) with known tag heights. That makes it better conditioned than a full 6-DoF solve. A full `Pose3d` is still published, with z and roll/pitch kept from the tag mounts, so 3D views look right. Optionally, a robot can be flagged as "may tip" for a 6-DoF solve.
-- **Triangulate, don't average.** When two or more cameras see the same tag in the same frame time, solve from all corners together. With only one camera, fall back to single-view PnP with larger covariance.
+- **Two poses, 2D and 3D, both measured.** Every robot is solved twice from the same tag corners:
+  - **2D** (`pose2d`): SE(2), assuming the robot is flat on the floor with its tags at known heights. It's the better-conditioned solve, so it's the reference for x, y and heading, and the accuracy targets apply to it.
+  - **3D** (`pose`): a full 6-DoF solve with no flat-floor assumption. Its z, roll and pitch are measured, not filled in from the tag mounts, so its covariance shows how good the 3D pose really is, and tipping or climbing shows up.
+- **3D is weak from one straight-down camera.** Tilting a flat tag seen from right above barely changes its image, so roll and pitch are poorly known and can flip sign. Overlapping views, bridge cameras, or robot tags at different heights or angles improve it. The 3D covariance has to reflect this. Stage 1 measures 3D accuracy before setting any target for it.
+- **Without tags there's no 3D measurement.** For `ml`, `pose` assumes a flat floor, with a large z, roll and pitch covariance.
+- **Velocity comes from the 2D tracker**, not from differencing published poses.
+- **Triangulate, don't average.** When two or more cameras see the same tag in the same frame time, solve from all corners together. With only one camera, solve from that view alone, with larger covariance.
 - **The tracker owns identity.** Measurements update tracks, and tracks have team numbers. A tag detection locks the ID. OCR votes over several frames. Track continuity carries ID through occlusion, with covariance that grows while unseen.
-- **Every output has covariance.** The confidence topic comes from it, so robot code can weight ground truth properly.
+- **Every robot pose has covariance.** Robot code can use it to weight ground truth properly. There's no separate confidence number.
 
 ## Outputs
 
@@ -220,9 +229,11 @@ NT4, under `/GompeiField/groundtruth/`:
 |---|---|---|
 | `robots/poses` | `struct:Pose3d[]` | All tracked robots, in the same order as `robots/teams`. Drop-in for AdvantageScope's 3D field |
 | `robots/teams` | `int[]` | Team number for each entry in `robots/poses` |
-| `robots/<team>/pose` | `struct:Pose3d` | Per robot, timestamped at exposure time, not publish time |
-| `robots/<team>/pose2d` | `struct:Pose2d` | For 2D field views and robot code |
-| `robots/<team>/covariance` | `double[]` | 3×3 covariance (x, y, θ), row-major |
+| `robots/<team>/pose` | `struct:Pose3d` | The 3D (6-DoF) solve. Every per-robot topic is timestamped at exposure time, not publish time |
+| `robots/<team>/pose2d` | `struct:Pose2d` | The 2D (flat-floor) solve, for 2D field views and robot code. Not just `pose` flattened, so the two can differ slightly |
+| `robots/<team>/velocity` | `struct:ChassisSpeeds` | vx, vy (m/s) and ω (rad/s), **field-relative** |
+| `robots/<team>/covariance` | `double[]` | Covariance of `pose`: 6×6 (x, y, z, roll, pitch, yaw), row-major, metres and radians |
+| `robots/<team>/covariance2d` | `double[]` | Covariance of `pose2d`: 3×3 (x, y, θ), row-major, metres and radians |
 | `robots/<team>/source` | `string` | `tags`, `ml` or `coasting` |
 | `cameras/<n>/status` | `string` | `ok`, `relocalizing`, `degraded:<reason>` or `offline` |
 | `cameras/<n>/reprojection_px` | `double` | Live calibration health |

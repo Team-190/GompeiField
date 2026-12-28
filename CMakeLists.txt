@@ -5,9 +5,33 @@ project(GompeiField VERSION 0.1.0 DESCRIPTION "FRC field toolsuite: hub and tool
 # Toolchain and dependency versions all come from versions.json.
 include(cmake/Versions.cmake)
 
+option(
+  GOMPEIFIELD_COVERAGE
+  "Count which lines and branches the tests run (Clang; see scripts/coverage.sh)"
+  OFF
+)
+
 set(CMAKE_CXX_STANDARD ${GF_CXX_STANDARD})
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+if(GOMPEIFIELD_COVERAGE)
+  if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    message(
+      FATAL_ERROR
+      "GOMPEIFIELD_COVERAGE needs Clang: use the linux-coverage or windows-coverage preset"
+    )
+  endif()
+  if(WIN32)
+    get_filename_component(_gf_clang_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    execute_process(
+      COMMAND "${_gf_clang_bin}/clang" -print-resource-dir
+      OUTPUT_VARIABLE _gf_clang_resources
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(TO_CMAKE_PATH "${_gf_clang_resources}/lib/windows" GF_CLANG_RUNTIME_DIR)
+  endif()
+endif()
 # No C++20 modules here; skip the dependency scan.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 

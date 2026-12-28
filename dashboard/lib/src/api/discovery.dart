@@ -22,13 +22,17 @@ Map<String, String> parseTxt(String text) => {
     if (line.contains('=')) line.substring(0, line.indexOf('=')): line.substring(line.indexOf('=') + 1),
 };
 
+// coverage:ignore-start opens the real network and tests stay off it
+MDnsClient _networkClient() => MDnsClient(
+  rawDatagramSocketFactory: (host, port, {reuseAddress = true, reusePort = false, ttl = 1}) =>
+      RawDatagramSocket.bind(host, port, reuseAddress: true, reusePort: !Platform.isWindows, ttl: ttl),
+);
+// coverage:ignore-end
+
 // One browse of the network, `timeout` long. Errors (no multicast, port
 // 5353 unavailable) end it quietly: discovery is a convenience.
-Stream<DiscoveredHub> discoverHubs({Duration timeout = const Duration(seconds: 3)}) async* {
-  final client = MDnsClient(
-    rawDatagramSocketFactory: (host, port, {reuseAddress = true, reusePort = false, ttl = 1}) =>
-        RawDatagramSocket.bind(host, port, reuseAddress: true, reusePort: !Platform.isWindows, ttl: ttl),
-  );
+Stream<DiscoveredHub> discoverHubs({Duration timeout = const Duration(seconds: 3), MDnsClient? mdns}) async* {
+  final client = mdns ?? _networkClient(); // coverage:ignore-line tests always pass one
   try {
     await client.start();
   } on Object {
@@ -69,6 +73,7 @@ Stream<DiscoveredHub> discoverHubs({Duration timeout = const Duration(seconds: 3
       }
     }
   } on Object {
+    // coverage:ignore-line only without a network
     // see above
   } finally {
     client.stop();

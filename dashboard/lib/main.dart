@@ -1,3 +1,5 @@
+// coverage:ignore-file only starts the app with the real settings and network
+
 import 'package:material_ui/material_ui.dart';
 
 import 'src/state/settings.dart';

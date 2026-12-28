@@ -45,7 +45,10 @@ class _LogsViewState extends State<LogsView> {
     try {
       final lines = await widget.connection.api.logs(widget.toolId, limit: 500);
       if (!mounted) return;
-      setState(() => _lines.clear());
+      setState(() {
+        _lines.clear();
+        _error = null;
+      });
       _add(lines);
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -53,7 +56,7 @@ class _LogsViewState extends State<LogsView> {
   }
 
   void _add(List<LogLine> lines) {
-    if (!mounted) return;
+    if (!mounted) return; // coverage:ignore-line both callers stop first
     setState(() {
       _lines.addAll(lines);
       if (_lines.length > LogsView.maxLines) _lines.removeRange(0, _lines.length - LogsView.maxLines);

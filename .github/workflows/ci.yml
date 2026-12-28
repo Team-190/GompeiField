@@ -36,6 +36,8 @@ jobs:
       - name: gersemi (CMake format)
         # Not dashboard/: Flutter generates its CMake files.
         run: gersemi --check --diff CMakeLists.txt cmake common hub packaging sdk tests tools
+      - name: Code left out of coverage says why
+        run: python3 scripts/check_coverage.py --exclusions
       - name: Markdown links
         run: scripts/check-links.sh
       - name: JSON Schemas are valid 2020-12 schemas
@@ -80,6 +82,70 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+
+  # Every line and branch we ship must be run by a test (docs/TESTING-AND-CI.md): C++,
+  # Python and Dart in one job, because one script checks them together.
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain (versions.json)
+        run: scripts/setup-ubuntu.sh --dashboard --coverage
+      - name: Python SDK environment and coverage tools
+        run: scripts/setup-python.sh --coverage
+      - name: Flutter version (versions.json)
+        id: flutter
+        run: echo "version=$(jq -r .toolchain.flutter versions.json)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Run every test and check every line and branch was run
+        run: |
+          git config --global --add safe.directory '*'
+          (cd dashboard && flutter pub get --enforce-lockfile)
+          scripts/coverage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            build/linux-coverage/coverage
+            dashboard/coverage/lcov.info
+          if-no-files-found: ignore
+
+  # The code only Windows builds, which the job above can't see. Reported, not
+  # required yet: see LIMITS in scripts/check_coverage.py.
+  coverage-windows:
+    name: coverage (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Check toolchain (versions.json)
+        shell: pwsh
+        run: ./scripts/setup-windows.ps1
+      - name: Python version (versions.json)
+        id: python
+        shell: pwsh
+        run: "\"version=$((Get-Content versions.json -Raw | ConvertFrom-Json).toolchain.python)\" >> $env:GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ steps.python.outputs.version }}
+      - name: Run the C++ tests and report what they ran
+        shell: pwsh
+        run: ./scripts/coverage.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-windows
+          path: build/windows-coverage/coverage
+          if-no-files-found: ignore
 
   # The dashboard on Linux: format, analyze, unit and widget tests, a release
   # build, and the end-to-end test against a real hub (built here) under Xvfb.

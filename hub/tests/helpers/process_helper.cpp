@@ -4,6 +4,8 @@
 //   sleep                   sleep until killed
 //   env <NAME>              print the value of NAME (or "<unset>")
 //   cwd                     print the working directory
+//   escape                  start a grandchild that kill() can't reach and that
+//                           keeps our stdout open (Unix); print its pid; exit 0
 //   grandchild <pid-file>   start a sleeping grandchild, write its pid to <pid-file>, sleep
 
 #include <chrono>
@@ -72,6 +74,10 @@ int main(int argc, char** argv) {
     std::cerr << "err:" << arg << std::endl;
     return 0;
   }
+  if (mode == "raw") {  // the argument as it is, with no newline after it
+    std::cout << arg << std::flush;
+    return 0;
+  }
   if (mode == "exit") {
     return std::atoi(arg.c_str());
   }
@@ -87,6 +93,16 @@ int main(int argc, char** argv) {
     std::cout << std::filesystem::current_path().string() << std::endl;
     return 0;
   }
+#ifndef _WIN32
+  if (mode == "escape") {
+    if (::fork() == 0) {
+      ::setsid();
+      std::cout << ::getpid() << std::endl;
+      ::sleep(20);  // the test ends it sooner
+    }
+    return 0;
+  }
+#endif
   if (mode == "grandchild") {
     const long pid = startGrandchild(argv[0]);
     {

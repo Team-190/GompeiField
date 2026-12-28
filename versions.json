@@ -43,7 +43,7 @@
     }
   },
   "wpilib": {
-    "$comment": "Prebuilt C++ shared libraries from WPILib's Maven (ntcore for the NT4 server; wpinet for mDNS; wpiutil for DataLog). Fetched by cmake/WPILib.cmake. sha256 keys are <component>-<classifier>.",
+    "$comment": "Prebuilt C++ shared libraries from WPILib's Maven (ntcore for the NT4 server; wpinet for mDNS; wpiutil for DataLog), and the units headers out of wpimath. Fetched by cmake/WPILib.cmake. sha256 keys are <component>-<classifier>.",
     "version": "2026.2.2",
     "base_maven_url": "https://frcmaven.wpi.edu/artifactory/release/edu/wpi/first",
     "components": [
@@ -60,6 +60,7 @@
       "wpinet-linuxx86-64": "e300c608d1cd5f7ab3292ddfec691155e3d2be3930b4657f3bf83f3dfe87625c",
       "wpinet-windowsx86-64": "f5761a7d642c5a21a566dc7eddb76f05774a90aa40fd846c9a630f61e33bf9e1",
       "wpinet-windowsx86-64debug": "3331cca4caab33c82c2d2e3af673ed565fb3e69a1062790935ced47fad1a8ff2",
+      "wpimath-headers": "c5f4e724b55249349396222cc1b733d310705d89b5eeceaac4461f0d715d6793",
       "ntcore-headers": "dd84eebfe0c0b66fa972bb375f15ba9b46b5986c2f6ce8f34d77171928a220b7",
       "ntcore-linuxx86-64": "2cf4d446b56a69ccf1961f4f302d41a6c50258d13c8d9dc28bc10a3365517e3f",
       "ntcore-windowsx86-64": "6c4418f0b4663d079f11c4841801e7d99d30023730e68d1a1f2f6f66dceeec4b",
@@ -89,7 +90,8 @@
     "websockets": "17",
     "jsonschema": "4.26",
     "pyyaml": "6.0",
-    "pytest": "9"
+    "pytest": "9",
+    "coverage": "7.18"
   },
   "openwrt": {
     "$comment": "x86-64 image for the Stage 3 QEMU integration tests. Pinned when Stage 3 starts.",

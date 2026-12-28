@@ -179,6 +179,23 @@ TEST_F(SupervisorTest, SpawnFailureIsACrash) {
 
 // ---- Heartbeats -------------------------------------------------------------
 
+TEST_F(SupervisorTest, SpawnFailureAfterStopIsJustStopped) {
+  ASSERT_EQ(sup.start(), kSpawn);
+  sup.stop();
+  ASSERT_EQ(sup.state(), ToolState::kStopping);
+  EXPECT_EQ(sup.onSpawnFailed("no such file"), kNone);
+  EXPECT_EQ(sup.state(), ToolState::kStopped);
+  EXPECT_EQ(sup.crashesInWindow(), 0);
+}
+
+TEST_F(SupervisorTest, EnableAndDisableTwiceChangeNothing) {
+  EXPECT_EQ(sup.enable(), kNone);
+  EXPECT_EQ(sup.state(), ToolState::kStopped);
+  sup.disable();
+  EXPECT_EQ(sup.disable(), kNone);
+  EXPECT_EQ(sup.state(), ToolState::kDisabled);
+}
+
 TEST_F(SupervisorTest, OnTimeHeartbeatsStayRunning) {
   bringUp();
   heartbeatFor(30s);
@@ -195,6 +212,7 @@ TEST_F(SupervisorTest, MissedHeartbeatsDegradeThenRestart) {
 
   EXPECT_EQ(tickFor(6900ms), kNone);
   EXPECT_EQ(tickFor(100ms), kKill);  // 10 missed
+  EXPECT_EQ(tickFor(100ms), kNone);  // killed once
   sup.onExited(-9);
   EXPECT_EQ(sup.state(), ToolState::kCrashed);
   EXPECT_NE(sup.reason().find("unresponsive"), std::string::npos) << sup.reason();
@@ -302,6 +320,48 @@ TEST_F(SupervisorTest, EnableClearsCrashHistory) {
   EXPECT_EQ(sup.state(), ToolState::kStopped);
   EXPECT_EQ(sup.crashesInWindow(), 0);
   EXPECT_EQ(sup.start(), kSpawn);
+}
+
+TEST_F(SupervisorTest, AConfigErrorCanBeStoppedOrStartedByHand) {
+  bringUp();
+  sup.onExited(kExitConfigError);
+  ASSERT_EQ(sup.state(), ToolState::kConfigError);
+  EXPECT_EQ(sup.stop(), kNone);
+  EXPECT_EQ(sup.state(), ToolState::kStopped);
+  bringUp();
+  sup.onExited(kExitConfigError);
+  EXPECT_EQ(sup.start(), kSpawn);
+}
+
+TEST_F(SupervisorTest, RestartOrDisableWhileStopping) {
+  bringUp();
+  sup.stop();
+  EXPECT_EQ(sup.restart(), kNone);  // it's already on its way down
+  EXPECT_EQ(sup.onExited(0), kSpawn);
+  sup.onSpawned();
+  sup.onRegistered();
+  sup.stop();
+  EXPECT_EQ(sup.disable(), kNone);
+  EXPECT_EQ(sup.onExited(0), kNone);
+  EXPECT_EQ(sup.state(), ToolState::kDisabled);
+}
+
+TEST_F(SupervisorTest, SpawnEventsOutOfOrder) {
+  sup.onSpawned();
+  EXPECT_EQ(sup.state(), ToolState::kStopped);
+  sup.start();
+  sup.onRegistered();  // before the hub heard that it started
+  EXPECT_EQ(sup.state(), ToolState::kRunning);
+  sup.onSpawned();
+  sup.onSpawnFailed("too late");
+  EXPECT_EQ(sup.state(), ToolState::kRunning);
+}
+
+TEST_F(SupervisorTest, KillsAToolThatNeverFinishesStarting) {
+  sup.start();
+  EXPECT_EQ(sup.tick(), kNone);
+  time.advance(sup.policy().startupTimeout);
+  EXPECT_EQ(sup.tick(), kKill);
 }
 
 TEST_F(SupervisorTest, StopCancelsScheduledRestart) {
@@ -415,6 +475,7 @@ TEST(SupervisorPolicy, FromManifest) {
 TEST(SupervisorStateNames, MatchApi) {
   using gompeifield::supervisor::toString;
   EXPECT_EQ(toString(ToolState::kConfigError), "config-error");
+  EXPECT_EQ(toString(ToolState::kStarting), "starting");
   EXPECT_EQ(toString(ToolState::kRegistering), "registering");
   EXPECT_EQ(toString(ToolState::kDisabled), "disabled");
 }

@@ -98,7 +98,7 @@ Future<void> installBundle(BuildContext context, HubConnection connection, Bundl
     );
   } on ApiError catch (e) {
     // A 422, which runWrite rethrows: what's wrong in the bundle.
-    if (!context.mounted) return;
+    if (!context.mounted) return; // coverage:ignore-line runWrite has just checked
     final issues = [for (final i in e.issues) i.path.isEmpty ? i.message : '${i.path}: ${i.message}'].join('\n');
     await showDialog<void>(
       context: context,

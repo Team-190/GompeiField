@@ -53,7 +53,7 @@ std::string bioString(BIO* bio) {
 Ptr<X509> parseCertificate(std::string_view pem) {
   Ptr<BIO> bio(BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size())));
   if (!bio) {
-    return nullptr;
+    return nullptr;  // LCOV_EXCL_LINE: only fails out of memory
   }
   return Ptr<X509>(PEM_read_bio_X509(bio.get(), nullptr, nullptr, nullptr));
 }
@@ -61,7 +61,7 @@ Ptr<X509> parseCertificate(std::string_view pem) {
 Ptr<EVP_PKEY> parseKey(std::string_view pem) {
   Ptr<BIO> bio(BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size())));
   if (!bio) {
-    return nullptr;
+    return nullptr;  // LCOV_EXCL_LINE: only fails out of memory
   }
   return Ptr<EVP_PKEY>(PEM_read_bio_PrivateKey(bio.get(), nullptr, nullptr, nullptr));
 }
@@ -71,6 +71,7 @@ void addExtension(X509* cert, int nid, const std::string& value) {
   X509V3_set_ctx_nodb(&ctx);
   X509V3_set_ctx(&ctx, cert, cert, nullptr, nullptr, 0);
   Ptr<X509_EXTENSION> ext(X509V3_EXT_conf_nid(nullptr, &ctx, nid, value.c_str()));
+  // LCOV_EXCL_BR_LINE: adding one only fails out of memory
   if (!ext || X509_add_ext(cert, ext.get(), -1) != 1) {
     fail("can't add extension " + std::string(OBJ_nid2sn(nid)) + " = " + value);
   }
@@ -80,7 +81,7 @@ int daysUntilExpiry(X509* cert) {
   int days = 0;
   int seconds = 0;
   if (ASN1_TIME_diff(&days, &seconds, nullptr, X509_get0_notAfter(cert)) != 1) {
-    return 0;
+    return 0;  // LCOV_EXCL_LINE: a certificate that parsed has a valid date
   }
   return days;
 }
@@ -94,17 +95,20 @@ std::string hostName() {
   }
 #else
   if (::gethostname(name, sizeof(name) - 1) != 0) {
-    return {};
+    return {};  // LCOV_EXCL_LINE: the buffer is always long enough
   }
 #endif
   std::string host(name);
   // Keep only names that are valid in a DNS SAN.
   for (const char c : host) {
+    // LCOV_EXCL_BR_LINE: depends on the name of the machine running the tests
     const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
                     c == '-' || c == '.';
+    // LCOV_EXCL_START: depends on the name of the machine running the tests
     if (!ok) {
       return {};
     }
+    // LCOV_EXCL_STOP
   }
   return host;
 }
@@ -115,8 +119,10 @@ SubjectNames defaultSubjectNames(const std::string& bindAddress) {
   SubjectNames names;
   names.dns.push_back("localhost");
   const auto host = hostName();
+  // LCOV_EXCL_BR_LINE: depends on the name of the machine running the tests
   if (!host.empty() && host != "localhost") {
     names.dns.push_back(host);
+    // LCOV_EXCL_BR_LINE: depends on the name of the machine running the tests
     if (host.find('.') == std::string::npos) {
       names.dns.push_back(host + ".local");
     }
@@ -132,22 +138,22 @@ SubjectNames defaultSubjectNames(const std::string& bindAddress) {
 Pem generateSelfSigned(const std::string& commonName, const SubjectNames& names, int validityDays) {
   Ptr<EVP_PKEY> key(EVP_EC_gen("P-256"));
   if (!key) {
-    fail("can't make an EC P-256 key");
+    fail("can't make an EC P-256 key");  // LCOV_EXCL_LINE: only fails if OpenSSL is broken
   }
   Ptr<X509> cert(X509_new());
   if (!cert || X509_set_version(cert.get(), X509_VERSION_3) != 1) {
-    fail("can't make a certificate");
+    fail("can't make a certificate");  // LCOV_EXCL_LINE: only fails if OpenSSL is broken
   }
 
   // Random positive 128-bit serial (RFC 5280: unique per issuer, at most 20 bytes).
   unsigned char serialBytes[16];
   if (RAND_bytes(serialBytes, sizeof(serialBytes)) != 1) {
-    fail("no randomness for the serial number");
+    fail("no randomness for the serial number");  // LCOV_EXCL_LINE: needs a broken OpenSSL
   }
   serialBytes[0] &= 0x7f;
   Ptr<BIGNUM> serial(BN_bin2bn(serialBytes, sizeof(serialBytes), nullptr));
   if (!serial || !BN_to_ASN1_INTEGER(serial.get(), X509_get_serialNumber(cert.get()))) {
-    fail("can't set the serial number");
+    fail("can't set the serial number");  // LCOV_EXCL_LINE: only fails if OpenSSL is broken
   }
 
   // Backdated an hour so a hub with a slightly fast clock still works.
@@ -177,16 +183,18 @@ Pem generateSelfSigned(const std::string& commonName, const SubjectNames& names,
     addExtension(cert.get(), NID_subject_alt_name, san);
   }
   if (X509_sign(cert.get(), key.get(), EVP_sha256()) <= 0) {
-    fail("can't sign the certificate");
+    fail("can't sign the certificate");  // LCOV_EXCL_LINE: only fails if OpenSSL is broken
   }
 
   Pem pem;
   Ptr<BIO> certBio(BIO_new(BIO_s_mem()));
   Ptr<BIO> keyBio(BIO_new(BIO_s_mem()));
+  // LCOV_EXCL_BR_LINE: only fails if OpenSSL is broken
   if (!certBio || !keyBio || PEM_write_bio_X509(certBio.get(), cert.get()) != 1 ||
+      // LCOV_EXCL_BR_LINE: only fails if OpenSSL is broken
       PEM_write_bio_PrivateKey(keyBio.get(), key.get(), nullptr, nullptr, 0, nullptr, nullptr) !=
           1) {
-    fail("can't write PEM");
+    fail("can't write PEM");  // LCOV_EXCL_LINE: only fails if OpenSSL is broken
   }
   pem.certificate = bioString(certBio.get());
   pem.privateKey = bioString(keyBio.get());
@@ -201,7 +209,7 @@ std::string fingerprintSha256(std::string_view certificatePem) {
   unsigned char* der = nullptr;
   const int len = i2d_X509(cert.get(), &der);
   if (len <= 0) {
-    return {};
+    return {};  // LCOV_EXCL_LINE: only fails out of memory
   }
   const auto digest = util::sha256(
       std::string_view(reinterpret_cast<const char*>(der), static_cast<std::size_t>(len)));

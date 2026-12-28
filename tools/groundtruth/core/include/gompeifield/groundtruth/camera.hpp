@@ -5,6 +5,8 @@
 #ifndef GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP
 #define GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP
 
+#include <units/length.h>
+
 #include <Eigen/Geometry>
 #include <optional>
 
@@ -15,6 +17,8 @@ struct Intrinsics {
   double fx = 0.0, fy = 0.0, cx = 0.0, cy = 0.0;
 };
 
+// Positions in Eigen types are always in metres.
+//
 // The camera's own frame is OpenCV's: x right and y down in the image, z out
 // of the lens.
 struct Camera {
@@ -30,7 +34,7 @@ std::optional<Eigen::Vector2d> project(const Camera& camera, const Eigen::Vector
 // The point a pixel shows, given that it's at height planeHeight (world z), or
 // nothing if the camera doesn't see that height through this pixel.
 std::optional<Eigen::Vector3d> unprojectToPlane(const Camera& camera, const Eigen::Vector2d& pixel,
-                                                double planeHeight);
+                                                units::meter_t planeHeight);
 
 }  // namespace gompeifield::groundtruth
 #endif  // GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP

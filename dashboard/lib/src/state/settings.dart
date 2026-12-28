@@ -16,13 +16,6 @@ class SavedHub {
   final String? name;
   final DateTime? lastUsed;
 
-  SavedHub copyWith({String? fingerprint, String? name, DateTime? lastUsed}) => SavedHub(
-    url: url,
-    fingerprint: fingerprint ?? this.fingerprint,
-    name: name ?? this.name,
-    lastUsed: lastUsed ?? this.lastUsed,
-  );
-
   Json toJson() => {
     'url': url,
     'fingerprint': ?fingerprint,
@@ -52,8 +45,11 @@ class Settings {
   static File defaultFile([Map<String, String>? environment]) {
     final env = environment ?? Platform.environment;
     if (Platform.isWindows) {
+      // coverage:ignore-line Windows only
+      // coverage:ignore-start Windows only and coverage is measured on Linux
       final appData = env['APPDATA'] ?? '${env['USERPROFILE']}\\AppData\\Roaming';
       return File('$appData\\GompeiField\\dashboard.json');
+      // coverage:ignore-end
     }
     final config = env['XDG_CONFIG_HOME'] ?? '${env['HOME']}/.config';
     return File('$config/gompeifield/dashboard.json');

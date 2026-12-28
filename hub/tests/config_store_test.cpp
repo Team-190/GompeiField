@@ -55,6 +55,15 @@ TEST(ToolConfigStore, SetsAsideAStoredConfigThatNoLongerValidates) {
   EXPECT_EQ(store.current().config["rate"].as<int>(), 5);
   EXPECT_TRUE(std::filesystem::exists(tmp.path() / "config.json.invalid"));
 
+  tmp.write("missing/config.json", R"({"version": 4, "config": {}})");
+  ToolConfigStore missing(tmp.path() / "missing/config.json", schema(),
+                          json::parse(R"({"rate": 5})"));
+  EXPECT_NE(missing.load().find("schema (/: "), std::string::npos);
+
+  tmp.write("zero/config.json", R"({"version": 0, "config": {"rate": 5}})");
+  ToolConfigStore zero(tmp.path() / "zero/config.json", schema(), json::parse(R"({"rate": 5})"));
+  EXPECT_NE(zero.load().find("version must be at least 1"), std::string::npos);
+
   tmp.write("garbage/config.json", "{not json");
   ToolConfigStore garbage(tmp.path() / "garbage/config.json", schema(),
                           json::parse(R"({"rate": 1})"));
@@ -98,6 +107,55 @@ TEST(FieldConfigStore, AcceptsTheRepoExample) {
   const auto result = store.put(doc);
   EXPECT_EQ(result.status, PutStatus::kOk)
       << (result.issues.empty() ? result.error : result.issues[0].message);
+}
+
+TEST(ToolConfigStore, KeepsTheCurrentConfigWhenItCantSave) {
+  TempDir tmp;
+  tmp.write("a-file", "x");
+  ToolConfigStore store(tmp.path() / "a-file" / "config.json", schema(),
+                        json::parse(R"({"rate": 5})"));
+  const auto result = store.put(json::parse(R"({"rate": 7})"), std::nullopt);
+  EXPECT_EQ(result.status, PutStatus::kIoError);
+  EXPECT_NE(result.error.find("can't create"), std::string::npos) << result.error;
+  EXPECT_EQ(store.current().config["rate"].as<int>(), 5);
+}
+
+TEST(FieldConfigStore, FallsBackToTheDefaultWhenTheFileIsBad) {
+  TempDir tmp;
+  const std::pair<std::string_view, std::string_view> cases[] = {
+      {R"({"version": 1})", "doesn't pass the field config schema"},
+      {"{not json", "can't parse"},
+  };
+  for (const auto& [text, expected] : cases) {
+    tmp.write("field.json", text);
+    FieldConfigStore store(tmp.path() / "field.json");
+    const auto warning = store.load();
+    EXPECT_NE(warning.find(expected), std::string::npos) << warning;
+    EXPECT_EQ(store.version(), 1);
+  }
+}
+
+TEST(FieldConfigStore, KeepsTheCurrentConfigWhenItCantSave) {
+  TempDir tmp;
+  tmp.write("a-file", "x");
+  FieldConfigStore store(tmp.path() / "a-file" / "field.json");
+  auto next = store.current();
+  next["version"] = 2;
+  const auto result = store.put(next);
+  EXPECT_EQ(result.status, PutStatus::kIoError);
+  EXPECT_FALSE(result.error.empty());
+  EXPECT_EQ(store.version(), 1);
+}
+
+TEST(FieldConfigStore, SaysWhereAStoredConfigIsWrong) {
+  TempDir tmp;
+  auto doc = FieldConfigStore(tmp.path() / "none.json").current();
+  doc["field"]["season"] = 1900;
+  tmp.write("field.json", doc.to_string());
+  FieldConfigStore store(tmp.path() / "field.json");
+  const auto warning = store.load();
+  EXPECT_NE(warning.find("(/field/season: "), std::string::npos) << warning;
+  EXPECT_EQ(store.version(), 1);
 }
 
 }  // namespace

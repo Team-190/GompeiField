@@ -29,9 +29,9 @@ GompeiField/
 ├── sdk/cpp/  sdk/python/      # Tool SDKs + fake hub (Stage 0)
 ├── tools/
 │   ├── hellofield/            # example and integration-test target (Stage 0)
-│   ├── groundtruth/           # Stage 1–2
+│   ├── groundtruth/           # Stage 1–2, with its scene generator
 │   └── fieldradio/            # Stage 3
-├── testing/                   # misbehaving test tools, scene generator, netns/QEMU harness, datasets (LFS)
+├── testing/                   # misbehaving test tools, netns/QEMU harness, datasets (LFS)
 ├── packaging/                 # .deb, MSI
 ├── scripts/                   # setup-ubuntu.sh, setup-windows.ps1
 ├── .github/workflows/         # CI

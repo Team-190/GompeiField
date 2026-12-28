@@ -1,5 +1,6 @@
-# gf_target_defaults(<target>): warnings (optionally as errors) and sanitizers
-# for GompeiField's own targets. Third-party targets are left alone.
+# gf_target_defaults(<target>): warnings (optionally as errors), sanitizers and
+# coverage counters for GompeiField's own targets. Third-party targets are left
+# alone.
 function(gf_target_defaults target)
   if(MSVC)
     # /wd4702: MSVC reports unreachable code where inline code is compiled,
@@ -45,6 +46,27 @@ function(gf_target_defaults target)
         # for schema patterns) that only shows up with sanitizers on.
         target_compile_options(${target} PRIVATE -Wno-maybe-uninitialized)
       endif()
+    endif()
+  endif()
+  if(GOMPEIFIELD_COVERAGE)
+    # %m: one file per program, which its processes share. %c: counts reach the
+    # file as they happen, so a killed process keeps its own (not on Windows).
+    set(_gf_profile "${CMAKE_BINARY_DIR}/profiles/%m%c.profraw")
+    if(WIN32)
+      set(_gf_profile "${CMAKE_BINARY_DIR}/profiles/%4m.profraw")
+    else()
+      target_compile_options(${target} PRIVATE "SHELL:-mllvm -runtime-counter-relocation")
+    endif()
+    # Atomic counters: the hub and the SDK are multithreaded.
+    target_compile_options(
+      ${target}
+      PRIVATE "-fprofile-instr-generate=${_gf_profile}" -fcoverage-mapping -fprofile-update=atomic
+    )
+    if(WIN32)
+      # CMake runs the linker itself, which doesn't know where Clang's runtime is.
+      target_link_directories(${target} PRIVATE "${GF_CLANG_RUNTIME_DIR}")
+    else()
+      target_link_options(${target} PRIVATE -fprofile-instr-generate)
     endif()
   endif()
 endfunction()

@@ -46,7 +46,7 @@ const char* healthName(Health health) {
     case Health::kError:
       return "error";
   }
-  return "ok";
+  return "ok";  // LCOV_EXCL_LINE: all three are above
 }
 
 json object() { return json(jsoncons::json_object_arg); }
@@ -67,10 +67,11 @@ class Worker {
     {
       const std::lock_guard<std::mutex> lock(mutex_);
       if (stopping_) {
-        return;
+        return;  // LCOV_EXCL_LINE: a guard, nothing posts after stop()
       }
       tasks_.push_back(std::move(task));
     }
+    // LCOV_EXCL_LINE: it runs, but Clang loses count after the block above
     cv_.notify_all();
   }
 
@@ -95,6 +96,7 @@ class Worker {
       periodicActive_ = false;
     }
     cv_.notify_all();
+    // LCOV_EXCL_BR_LINE: a guard, no callback destroys the worker
     if (thread_.joinable() && thread_.get_id() != std::this_thread::get_id()) {
       thread_.join();
     }
@@ -265,6 +267,7 @@ struct Tool::Impl final : Logger {
     const bool open = ws != nullptr && ws->is_open();
     if (registered && open) {
       ws->send(line.to_string());
+      // LCOV_EXCL_BR_LINE: a race with the channel opening and closing
     } else if (!ran || (open && !channelClosing)) {
       heldLogs.push_back(std::move(line));  // sent once registered
     } else {
@@ -276,6 +279,7 @@ struct Tool::Impl final : Logger {
 
   bool send(const json& message) {
     const std::lock_guard<std::mutex> lock(sendMutex);
+    // LCOV_EXCL_BR_LINE: a race with the channel closing
     return ws != nullptr && ws->send(message.to_string());
   }
 
@@ -446,6 +450,7 @@ struct Tool::Impl final : Logger {
         continue;
       }
       if (result != httplib::ws::ReadResult::Text) {
+        // LCOV_EXCL_BR_LINE: a race with requestStop()
         if (!stopRequested) {
           const auto reason = ws->close_reason();
           fail(kExitFailure, "the hub closed the control channel" +

@@ -78,6 +78,11 @@ fp=$("$daemon" tls-fingerprint --config "$work/etc/hub.toml")
 expect "pinned by fingerprint" "hellofield" "$cli" --hub "127.0.0.1:$http_port" --fingerprint "$fp" tool list
 expect "a wrong fingerprint is refused" "isn't the one trusted" \
   "$cli" --hub "127.0.0.1:$http_port" --fingerprint "AA:BB" tool list
+touch "$work/stop"  # another hub, just to have its certificate
+"$daemon" run --data-dir "$work/other" --bind 127.0.0.1 --http-port 0 --nt-port "$(port)" --no-mdns \
+  --stop-file "$work/stop" >/dev/null 2>&1 || fail "the other hub"
+expect "another hub's certificate" "isn't the one trusted" \
+  "$cli" --hub "127.0.0.1:$http_port" --cacert "$work/other/tls/cert.pem" tool list
 expect "no way to trust the hub" "can't check this hub's certificate" "$cli" --hub "127.0.0.1:$http_port" tool list
 
 echo 'cli-test-password' | "$daemon" set-password --config "$work/etc/hub.toml" --iterations 1000 >/dev/null
@@ -109,6 +114,7 @@ sed -i 's/^version     = "0.1.0"/version     = "0.2.0"/' "$work/hello-src/gompei
 echo "stand-in" >"$work/hello-src/bin/hellofield.exe"
 expect "pack" "hellofield-0.2.0.gftool" bash -c 'cd "$1" && "$0" tool pack hello-src' "$cli" "$work"
 [[ -s $work/hellofield-0.2.0.gftool ]] || fail "pack wrote nothing"
+expect "pack somewhere impossible" "hub.log" "$cli" tool pack "$work/hello-src" --output "$work/hub.log/x.gftool"
 expect "install a non-bundle" "422" "${c[@]}" tool install "$work/hub.log"
 expect "install a missing file" "can't read" "${c[@]}" tool install "$work/missing.gftool"
 "${c[@]}" tool start hellofield >/dev/null 2>&1 || fail "start before the install"
