@@ -5,8 +5,9 @@
     Everything else is checked by scripts/coverage.sh, on Linux.
 
 .DESCRIPTION
-    Needs LLVM (clang-cl, llvm-cov, llvm-profdata) and Python on PATH; run it
-    from a Developer PowerShell. The rule is in docs/TESTING-AND-CI.md.
+    Needs Python on PATH, and Visual Studio's "C++ Clang Compiler for Windows"
+    component; run it from a Developer PowerShell. The rule is in
+    docs/TESTING-AND-CI.md.
     Report: build\windows-coverage\coverage\cpp\index.html
 #>
 $ErrorActionPreference = 'Stop'
@@ -17,11 +18,16 @@ function Invoke-Checked([string]$program, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$program $arguments failed ($LASTEXITCODE)" }
 }
 
+# Visual Studio's own Clang, ahead of any other: its C++ headers refuse a Clang
+# older than the one it comes with.
+if (-not $env:VCINSTALLDIR) { throw 'run this from a Developer PowerShell (VCINSTALLDIR is not set)' }
+$llvm = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
 foreach ($tool in 'clang-cl', 'llvm-cov', 'llvm-profdata') {
-    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-        throw "no ${tool}: install LLVM (winget install LLVM.LLVM) and put its bin folder on PATH"
+    if (-not (Test-Path (Join-Path $llvm "$tool.exe"))) {
+        throw "no $tool in ${llvm}: add 'C++ Clang Compiler for Windows' in the Visual Studio Installer"
     }
 }
+$env:Path = "$llvm;$env:Path"
 
 $build = 'build/windows-coverage'
 Invoke-Checked cmake @('--preset', 'windows-coverage')
