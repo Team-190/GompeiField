@@ -46,6 +46,10 @@ def main() -> int:
         + ["-show-instantiations=false", r"-ignore-filename-regex=(_deps|tests)[/\\]|[/\\](nix|usr)[/\\]", *what],
         check=True,
     )
+    # llvm-cov's folders are closed to other users. CI runs this as root, and
+    # later steps that search the whole checkout, as another user, would fail.
+    for folder in (out / "cpp", *(out / "cpp").rglob("*/")):
+        folder.chmod(0o755)
     return 0
 
 

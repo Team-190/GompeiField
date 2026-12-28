@@ -245,6 +245,7 @@ std::vector<Issue> extract(std::string_view archive, const fs::path& dest, const
     }
     Sink sink{&out, 0, entry.size};
     if (!mz_zip_reader_extract_to_callback(&zip.archive, entry.index, writeChunk, &sink, 0)) {
+      out.close();  // Windows can't delete an open file
       return fail({entry.name, "can't unpack: " + zip.error()});
     }
     out.close();

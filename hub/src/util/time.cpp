@@ -109,6 +109,13 @@ std::optional<std::chrono::system_clock::time_point> parseRfc3339(std::string_vi
   }
   const long long seconds = daysFromCivil(year, month, day) * 86400LL + hour * 3600LL +
                             minute * 60LL + second - offsetSeconds;
+  // The clock counts in nanoseconds on Linux, which only reach 1677 to 2262.
+  using std::chrono::system_clock;
+  constexpr long long kFurthest =
+      std::chrono::duration_cast<std::chrono::seconds>(system_clock::duration::max()).count() - 1;
+  if (seconds > kFurthest || seconds < -kFurthest) {
+    return std::nullopt;
+  }
   return std::chrono::system_clock::time_point(
       std::chrono::duration_cast<std::chrono::system_clock::duration>(
           std::chrono::seconds(seconds) + std::chrono::nanoseconds(nanos)));

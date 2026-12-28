@@ -87,6 +87,7 @@
       "description": "Like linux-coverage, for the code only Windows builds (scripts/coverage.ps1 runs it all). The MSVC presets check warnings.",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang-cl",
         "CMAKE_CXX_COMPILER": "clang-cl",
         "GOMPEIFIELD_WERROR": "OFF",
         "GOMPEIFIELD_COVERAGE": "ON",

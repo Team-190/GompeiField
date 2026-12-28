@@ -83,6 +83,13 @@ TEST(Time, ParsesRfc3339) {
   EXPECT_EQ(parseRfc3339("2026-12-24t18:04:05.123z"), expected);
   EXPECT_EQ(parseRfc3339("2026-12-24 18:04:05.123Z"), expected);
   EXPECT_EQ(parseRfc3339("0000-01-01T00:00:00Z"), parseRfc3339("0000-01-01T00:00:00+00:00"));
+#ifndef _WIN32
+  // Further than the clock reaches. (On Windows it reaches every year.)
+  EXPECT_FALSE(parseRfc3339("1677-01-01T00:00:00Z"));
+  EXPECT_FALSE(parseRfc3339("2263-01-01T00:00:00Z"));
+  EXPECT_TRUE(parseRfc3339("1678-01-01T00:00:00Z"));
+  EXPECT_TRUE(parseRfc3339("2262-01-01T00:00:00Z"));
+#endif
   const char* const kBad[] = {
       "", "2026-12-24", "2026-12-24T18:04:05", "yesterday",
       // Each part, not a number.

@@ -1,4 +1,4 @@
-| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error estimate comes in Stage 1) | `w32tm /query` plus our own estimate || Process control and grouping | `fork`/`exec` into a new process group with `PR_SET_PDEATHSIG`; cgroup v2 when the service is systemd-managed | `CreateProcess` + a Job Object per tool (`KILL_ON_JOB_CLOSE`) |# GompeiField architecture
+# GompeiField architecture
 
 > **Status:** design draft, with the Stage 0 foundation in progress. Hub decisions D1–D5 are settled; see [Decisions](#decisions).
 
@@ -32,6 +32,8 @@ Non-goals: replacing the official FRC Field Management System (FMS), running at 
                      NT4 client + Control API client (via the SDK)
                      + media side channels (video streams advertised over NT4)
 ```
+
+A tool can also have its own hardware on the network. Ground Truth's [camera nodes](tools/ground-truth.md#camera-nodes) are Raspberry Pi 5s that capture frames, detect tags and send the results to the `groundtruth` process. The hub supervises that process, not the nodes. How node software is installed, updated and authenticated is still [open](tools/ground-truth.md#open-questions).
 
 ## The hub: `gompeifieldd`
 
@@ -111,8 +113,11 @@ Ground Truth needs every camera frame time on one clock, and robot logs need to 
 
 | OS | Time sync approach |
 |---|---|
-| Ubuntu | `chrony` disciplines the clock. `linuxptp` is optional for PTP-capable NICs and cameras (Stage 1). Hardware camera triggers are preferred for multi-camera sync |
-| Windows | Windows Time is good to milliseconds at best. Ground Truth on Windows should use hardware triggers or camera-side timestamps, and the dashboard shows an estimated sync quality so users know the limit |
+| Ubuntu | `chrony` disciplines the clock. `linuxptp` is needed if the hub joins the camera nodes' PTP clock (Stage 1) |
+| Windows | Windows Time is good to milliseconds at best. That doesn't affect sync between cameras, but it can limit how well camera times line up with robot logs, so the dashboard shows an estimated sync quality |
+| Camera nodes (Linux) | PTP between the nodes over Ethernet, with hardware timestamps. Each node triggers its own cameras on a shared schedule and stamps frames with the trigger time |
+
+Sync between cameras depends only on the nodes, whatever OS the hub runs (see [Sync and triggering](tools/ground-truth.md#sync-and-triggering)). Two things are still open: which machine is the PTP master, and how node time is mapped to NT4 server time when the hub isn't on PTP.
 
 The [platform layer](#platform-layer) reports sync quality, and tools can read it to set their uncertainty.
 
@@ -148,12 +153,12 @@ OS-specific code sits behind one interface in the hub (and in the SDKs where too
 
 | Concern | Ubuntu 26.04 | Windows |
 |---|---|---|
-| Process control and grouping | `posix_spawn`, process groups, cgroup v2 (when the service is systemd-managed) | `CreateProcess` + Job Objects |
+| Process control and grouping | `fork`/`exec` into a new process group with `PR_SET_PDEATHSIG`; cgroup v2 when the service is systemd-managed | `CreateProcess` + a Job Object per tool (`KILL_ON_JOB_CLOSE`) |
 | Service install | systemd unit | Windows Service (SCM) |
 | Graceful stop | Control-channel `shutdown`, then SIGTERM / SIGKILL | Control-channel `shutdown`, then Job Object terminate |
-| Time sync status | `chronyc tracking` / PTP status | `w32tm /query` plus our own estimate |
+| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error estimate comes in Stage 1) | `w32tm /query` plus our own estimate |
 | mDNS | Avahi (system) | Windows' built-in DNS-SD APIs (`DnsServiceRegister`) |
-| Cameras | V4L2, GenICam (Aravis), GStreamer | Media Foundation, GenICam (vendor SDKs), GStreamer |
+| Cameras plugged into the hub (bench tests; the Ground Truth rig captures on its camera nodes, with V4L2) | V4L2, GStreamer | Media Foundation, GStreamer |
 | Firewall rules for the hub's own ports | `ufw` / nftables, from the installer | Windows Defender Firewall rules, from the installer |
 
 **Known gap (Linux, outside systemd):** if the hub is killed with SIGKILL, its tools die with it (`PR_SET_PDEATHSIG`), but processes a tool started itself are left running, because the death signal only reaches direct children. Under the systemd unit (packaging), `KillMode=control-group` ends the whole cgroup. A clean stop, a crash or a tool kill always ends the whole process group. On Windows the Job Object covers every case.

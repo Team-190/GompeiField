@@ -21,6 +21,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <fcntl.h>
+#include <io.h>
 #include <windows.h>
 #else
 #include <unistd.h>
@@ -75,6 +77,9 @@ int main(int argc, char** argv) {
     return 0;
   }
   if (mode == "raw") {  // the argument as it is, with no newline after it
+#ifdef _WIN32
+    ::_setmode(::_fileno(stdout), _O_BINARY);  // or every \n is written as \r\n
+#endif
     std::cout << arg << std::flush;
     return 0;
   }
