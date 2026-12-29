@@ -2,8 +2,7 @@
 // Created by elliotscher on 12/27/26.
 //
 
-#ifndef GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP
-#define GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP
+#pragma once
 
 #include <units/length.h>
 
@@ -34,4 +33,3 @@ std::optional<Eigen::Vector3d> unprojectToPlane(const Camera& camera, const Eige
                                                 units::meter_t planeHeight);
 
 }  // namespace gompeifield::groundtruth
-#endif  // GOMPEIFIELD_GROUNDTRUTH_CAMERA_HPP

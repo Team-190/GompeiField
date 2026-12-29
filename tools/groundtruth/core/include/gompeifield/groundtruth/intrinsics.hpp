@@ -2,8 +2,7 @@
 // Created by elliotscher on 12/28/26.
 //
 
-#ifndef GOMPEIFIELD_GROUNDTRUTH_INTRINSICS_HPP
-#define GOMPEIFIELD_GROUNDTRUTH_INTRINSICS_HPP
+#pragma once
 
 namespace gompeifield::groundtruth {
 
@@ -12,5 +11,3 @@ struct Intrinsics {
   double fx = 0.0, fy = 0.0, cx = 0.0, cy = 0.0;
 };
 }  // namespace gompeifield::groundtruth
-
-#endif  // GOMPEIFIELD_GROUNDTRUTH_INTRINSICS_HPP

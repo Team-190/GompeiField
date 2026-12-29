@@ -2,8 +2,7 @@
 // Created by elliotscher on 12/27/26.
 //
 
-#ifndef GOMPEIFIELD_GROUNDTRUTH_SCENE_HPP
-#define GOMPEIFIELD_GROUNDTRUTH_SCENE_HPP
+#pragma once
 
 #include <units/length.h>
 
@@ -31,5 +30,3 @@ std::array<Eigen::Vector3d, 4> tagCorners(const Tag& tag);
 
 cv::Mat renderScene(const Camera& camera, cv::Size imageSize, const std::vector<Tag>& tags);
 }  // namespace gompeifield::groundtruth
-
-#endif  // GOMPEIFIELD_GROUNDTRUTH_SCENE_HPP

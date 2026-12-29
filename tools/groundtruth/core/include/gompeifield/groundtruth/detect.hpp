@@ -2,8 +2,7 @@
 // Created by elliotscher on 12/28/26.
 //
 
-#ifndef GOMPEIFIELD_GROUNDTRUTH_DETECT_HPP
-#define GOMPEIFIELD_GROUNDTRUTH_DETECT_HPP
+#pragma once
 
 #include <Eigen/Geometry>
 #include <array>
@@ -20,5 +19,3 @@ struct TagDetection {
 
 std::vector<TagDetection> detectTags(const cv::Mat& image);
 }  // namespace gompeifield::groundtruth
-
-#endif  // GOMPEIFIELD_GROUNDTRUTH_DETECT_HPP
