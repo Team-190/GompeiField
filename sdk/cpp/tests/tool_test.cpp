@@ -288,6 +288,7 @@ TEST_F(ToolTest, RequestStopFromACallback) {
   auto tool = makeTool();
   tool.action("echo", [&](const json&) {
     tool.requestStop(5);
+    tool.requestStop(6);  // too late: the first reason to stop is the one kept
     return ActionResult::success();
   });
   Runner runner(tool);

@@ -72,7 +72,7 @@ TEST_F(HubErrors, IgnoresMessagesItDoesntUnderstand) {
 
 TEST_F(HubErrors, RefusesBadRegistrations) {
   for (const char* mode : {"bad-id", "bad-sdk", "heartbeat-first"}) {
-    installTool({.id = mode, .mode = mode, .startupTimeout = "1s", .restart = "never"});
+    installTool({.id = mode, .mode = mode, .restart = "never"});
   }
   startHub();
   EXPECT_TRUE(waitForState("bad-id", "crashed"));
