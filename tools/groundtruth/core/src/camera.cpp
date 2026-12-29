@@ -4,14 +4,8 @@
 #include <opencv2/calib3d.hpp>
 #include <vector>
 
+#include "gompeifield/groundtruth/opencv.hpp"
 namespace gompeifield::groundtruth {
-namespace {
-
-cv::Matx33d cameraMatrix(const Intrinsics& intrinsics) {
-  return {intrinsics.fx, 0, intrinsics.cx, 0, intrinsics.fy, intrinsics.cy, 0, 0, 1};
-}
-
-}  // namespace
 
 std::optional<Eigen::Vector2d> project(const Camera& camera, const Eigen::Vector3d& pointInWorld) {
   const Eigen::Vector3d pointInCamera = camera.worldFromCamera.inverse() * pointInWorld;
@@ -27,7 +21,7 @@ std::optional<Eigen::Vector2d> project(const Camera& camera, const Eigen::Vector
   std::vector<cv::Point2d> pixels;
   cv::projectPoints(points, noRotation, noTranslation, cameraMatrix(camera.intrinsics),
                     cv::noArray(), pixels);
-  return Eigen::Vector2d(pixels[0].x, pixels[0].y);
+  return toVector2d(pixels[0]);
 }
 
 std::optional<Eigen::Vector3d> unprojectToPlane(const Camera& camera, const Eigen::Vector2d& pixel,

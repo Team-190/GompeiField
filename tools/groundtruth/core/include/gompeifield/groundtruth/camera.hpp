@@ -10,12 +10,9 @@
 #include <Eigen/Geometry>
 #include <optional>
 
-namespace gompeifield::groundtruth {
+#include "gompeifield/groundtruth/intrinsics.hpp"
 
-// The lens and sensor, in pixels: focal lengths and the image centre.
-struct Intrinsics {
-  double fx = 0.0, fy = 0.0, cx = 0.0, cy = 0.0;
-};
+namespace gompeifield::groundtruth {
 
 // Positions in Eigen types are always in metres.
 //
