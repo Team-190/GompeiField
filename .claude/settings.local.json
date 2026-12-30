@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(python3 /tmp/claude-1000/s/691192264480/scratchpad/edit.py)"
-    ]
-  }
-}
