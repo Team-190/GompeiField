@@ -1,0 +1,176 @@
+# Field Radio: sets up and watches the field's OpenWrt router
+# (docs/tools/field-radio.md). One team for now (Profile A).
+
+[tool]
+id          = "fieldradio"
+name        = "Field Radio"
+version     = "0.1.0"
+sdk_version = "1"
+description = "Gives people the robot network and the internet at once, through an OpenWrt router."
+license     = "BSD-3-Clause"
+authors     = ["Team 190"]
+
+[run]
+platforms   = ["linux-x86_64", "windows-x86_64"]
+entrypoint.linux-x86_64   = "bin/fieldradio"
+entrypoint.windows-x86_64 = "bin/fieldradio.exe"
+args             = []
+startup_timeout  = "15s"
+shutdown_timeout = "15s"  # a slow router can hold up one round of polling
+restart          = "on-failure"
+
+[requires]
+depends_on  = []
+hardware    = ["network:openwrt-router"]
+permissions = ["network.lan"]
+
+[config]
+schema  = "config.schema.json"
+default = "config.default.json"
+
+[[nt.publishes]]
+topic = "router/up"
+type  = "boolean"
+
+[[nt.publishes]]
+topic = "router/status"
+type  = "string"
+
+[[nt.publishes]]
+topic = "network/status"
+type  = "string"
+
+[[nt.publishes]]
+topic = "network/pending_changes"
+type  = "int"
+
+[[nt.publishes]]
+topic = "uplink/up"
+type  = "boolean"
+
+[[nt.publishes]]
+topic = "uplink/address"
+type  = "string"
+
+[[nt.publishes]]
+topic = "uplink/download_mbps"
+type  = "double"
+
+[[nt.publishes]]
+topic = "uplink/upload_mbps"
+type  = "double"
+
+[[nt.publishes]]
+topic = "clients/count"
+type  = "int"
+
+[[nt.publishes]]
+topic = "robot/radio"
+type  = "boolean"
+
+[[nt.publishes]]
+topic = "robot/controller"
+type  = "boolean"
+
+[[actions]]
+id      = "apply-network"
+label   = "Apply network"
+confirm = true
+[actions.params]
+type = "object"
+additionalProperties = false
+[actions.params.properties.preview]
+type        = "boolean"
+description = "Only list what would change."
+
+[[actions]]
+id      = "backup-router"
+label   = "Back up router"
+confirm = false
+params  = {}
+
+[[actions]]
+id      = "restore-router"
+label   = "Restore router"
+confirm = true
+[actions.params]
+type = "object"
+additionalProperties = false
+[actions.params.properties.backup]
+type        = "string"
+description = "A backup's name; the newest one if left out."
+
+[[actions]]
+id      = "test-uplink"
+label   = "Test internet"
+confirm = false
+params  = {}
+
+[[ui.panels]]
+id    = "network"
+label = "Network"
+
+[[ui.panels.widgets]]
+kind  = "boolean"
+topic = "router/up"
+label = "Router"
+
+[[ui.panels.widgets]]
+kind  = "boolean"
+topic = "uplink/up"
+label = "Internet uplink"
+
+[[ui.panels.widgets]]
+kind  = "boolean"
+topic = "robot/radio"
+label = "Robot radio"
+
+[[ui.panels.widgets]]
+kind  = "boolean"
+topic = "robot/controller"
+label = "Robot controller"
+
+[[ui.panels.widgets]]
+kind  = "value"
+topic = "router/status"
+label = "Router status"
+width = 2
+
+[[ui.panels.widgets]]
+kind  = "value"
+topic = "network/status"
+label = "Network config"
+width = 2
+
+[[ui.panels.widgets]]
+kind  = "value"
+topic = "clients/count"
+label = "Devices with an address"
+
+[[ui.panels.widgets]]
+kind  = "value"
+topic = "network/pending_changes"
+label = "Changes to apply"
+
+[[ui.panels.widgets]]
+kind     = "graph"
+topic    = "uplink/download_mbps"
+label    = "Download, Mbit/s"
+window_s = 120
+width    = 2
+
+[[ui.panels.widgets]]
+kind   = "action"
+action = "apply-network"
+
+[[ui.panels.widgets]]
+kind   = "action"
+action = "test-uplink"
+
+[[ui.panels.widgets]]
+kind   = "action"
+action = "backup-router"
+
+[[ui.panels.widgets]]
+kind   = "action"
+action = "restore-router"

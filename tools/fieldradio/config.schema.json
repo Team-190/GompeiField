@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Field Radio config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "team": {
+      "description": "Team number. 0 uses the only team in the field config.",
+      "type": "integer", "minimum": 0, "maximum": 25599, "default": 0
+    },
+    "router": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup_address": {
+          "description": "Where the router answers before its first setup.",
+          "type": "string", "format": "ipv4", "default": "192.168.1.1"
+        },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 443 },
+        "user": { "type": "string", "minLength": 1, "default": "root" },
+        "password_ref": {
+          "description": "The password's name in secrets.json, in the tool's data folder. Never the password.",
+          "type": "string", "minLength": 1, "default": "router"
+        },
+        "certificate_sha256": {
+          "description": "Fingerprint of the router's certificate. While it's empty the tool reports the one it sees and doesn't log in.",
+          "type": "string", "pattern": "^([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})?$", "default": ""
+        }
+      }
+    },
+    "addresses": {
+      "description": "Last numbers of 10.TE.AM.x. Unconfirmed on real radios (docs/tools/field-radio.md, Addressing).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "router_host": { "type": "integer", "minimum": 1, "maximum": 254, "default": 254 },
+        "hub_host": { "type": "integer", "minimum": 1, "maximum": 254, "default": 250 },
+        "hub_mac": {
+          "description": "The hub's MAC address, to give it hub_host over DHCP. Empty: set that address on the hub by hand.",
+          "type": "string", "pattern": "^([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})?$", "default": ""
+        },
+        "dhcp_first": { "type": "integer", "minimum": 1, "maximum": 254, "default": 20 },
+        "dhcp_last": { "type": "integer", "minimum": 1, "maximum": 254, "default": 199 }
+      }
+    },
+    "wifi": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "radios": {
+          "description": "The router's radios that carry the network. Empty: no WiFi.",
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+          "default": ["radio0", "radio1"]
+        },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "default": "US" },
+        "password_ref": {
+          "description": "The WiFi password's name in secrets.json. Never the password.",
+          "type": "string", "minLength": 1, "default": "wifi"
+        },
+        "allow_wpa2": {
+          "description": "Also let in devices without WPA3.",
+          "type": "boolean", "default": false
+        }
+      }
+    },
+    "ports": {
+      "description": "The router's names for its Ethernet ports.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "team": {
+          "description": "Ports on the robot network: the VH-109, the hub, wired laptops.",
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "default": ["lan1", "lan2", "lan3", "lan4"]
+        },
+        "uplink": { "type": "string", "minLength": 1, "default": "wan" }
+      }
+    },
+    "uplink": {
+      "description": "How the router reaches the internet.",
+      "type": "string", "enum": ["ethernet", "none"], "default": "ethernet"
+    },
+    "confirm_timeout_s": {
+      "description": "The router undoes a change by itself if the hub can't reach it within this time.",
+      "type": "integer", "minimum": 10, "maximum": 300, "default": 30
+    },
+    "poll_interval_s": { "type": "number", "minimum": 1, "maximum": 60, "default": 5 }
+  }
+}

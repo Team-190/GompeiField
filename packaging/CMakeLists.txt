@@ -1,4 +1,4 @@
-# Install rules and CPack packages (Stage 0, milestone 5). Two packages on each
+# Install rules and CPack packages. Two packages on each
 # OS, so a field laptop can take the dashboard without a hub service:
 #
 #   hub        gompeifieldd (as a service), the gompeifield CLI, WPILib and

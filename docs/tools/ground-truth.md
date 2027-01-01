@@ -1,6 +1,6 @@
 # Ground Truth
 
-> **Status:** design draft. Sizing numbers below are first estimates, to be measured in [Stage 1](../stages/STAGE-1-ground-truth-tags.md) before we rely on them.
+> **Status:** design draft. Sizing numbers below are first estimates, to be measured before we rely on them.
 
 Ground Truth is an **outside-in** tracking system: cameras fixed around the field watch the robots and estimate each robot's pose on the field. Robot sensors aren't used. It gives teams an independent reference to check odometry and vision pose estimates against. It also gives a live, stitched view of the field that AdvantageScope can show.
 
@@ -74,7 +74,7 @@ With a 90° lens, 1280×800 and a 165 mm tag:
 - **Vibration is the main mounting risk.** A 0.1° tilt moves a measured position by about 5–6 mm. Re-localization follows slow shifts, not constant shaking. Record a fixed tag with the air off, starting and running, on every duct used.
 - **Attachment:** don't screw into the ducts. Clamp to their hangers or supports, or run a strut rail beside them, with the facility's approval. Tether every camera and Pi separately to the building structure. Keep cameras away from vents.
 
-Stage 1 covers half the field: three ducts, six cameras and three nodes. It starts with one duct, and measures these numbers.
+The first version covers half the field: three ducts, six cameras and three nodes. It starts with one duct, and measures these numbers.
 
 ### Camera nodes
 
@@ -117,7 +117,7 @@ The nodes need six PoE+ ports. The switch is shared with the rest of GompeiField
 - **VLANs** are needed for [Field Radio](field-radio.md)'s team segments. The switch adds ports to the OpenWrt router and doesn't replace it.
 - **Candidates:** TP-Link Omada SG3428XMP, or MikroTik CRS328-24P-4S+RM (about $489, harder to configure).
 - **Hub link:** 1 Gbit/s should do at first, because the nodes send detections and compressed video, not raw frames. Measure it with all 12 video feeds on.
-- Stage 1's three nodes can use any small PoE+ switch.
+- The first version's three nodes can use any small PoE+ switch.
 
 ### Cost (December 2026)
 
@@ -153,7 +153,7 @@ The ceiling cameras need something static to calibrate against, and they can't s
 - **Placement:** marks at different heights (wall tops, taller element tops) make each camera's pose easier to pin down than marks all at one height.
 - **IDs:** their own reserved range (proposed 400–499), apart from robot tags and the season's field tags.
 - **Positions:** no measuring needed. Their positions are solved, as part of the as-built map.
-- **The plate:** a printable plate design, with mounting notes, is a Stage 1 deliverable.
+- **The plate:** a printable plate design, with mounting notes, is part of the first version.
 
 ### Compute
 
@@ -164,7 +164,7 @@ The ceiling cameras need something static to calibrate against, and they can't s
 
 ### Open questions
 
-- **Colour:** the OV9281 is monochrome, so the stitched view is greyscale and the ML fallback can't read bumper colour (alliance). Options: a few colour cameras, or taking the alliance from the field config once the team number is known. Decide before Stage 2.
+- **Colour:** the OV9281 is monochrome, so the stitched view is greyscale and the ML fallback can't read bumper colour (alliance). Options: a few colour cameras, or taking the alliance from the field config once the team number is known. Decide before building the ML fallback.
 - **Clock source:** which machine is the PTP master (one of the nodes, or an Ubuntu hub), and how a hub that isn't on PTP, such as a Windows one, maps node time to NT4 server time.
 - **Bridge cameras:** model, lens and position, and which nodes they connect to.
 - **Node software:** how it's installed, updated and monitored from the hub, and how node traffic is authenticated.
@@ -271,7 +271,7 @@ Ground Truth doesn't depend on TagSLAM itself, which is a ROS 2 package, because
 - **[GTSAM](https://github.com/borglab/gtsam)** (BSD), the factor-graph library TagSLAM uses. Its incremental solver (iSAM2) fits the always-running case.
 - **[Ceres Solver](https://github.com/ceres-solver/ceres-solver)** (BSD) is the alternative for the batch solve.
 
-Pick one in Stage 1, after checking that it builds and runs on Windows (MSVC) as well as Ubuntu.
+**We use GTSAM** ([D7](../decisions/D7-field-solve-gtsam.md)). A [trial](gtsam-trial.md) passed on Linux with our Eigen. Ceres is the fallback if it doesn't build on Windows (MSVC). [The field solve](field-solve.md) covers how it's put together.
 
 ## Pipeline
 
@@ -303,7 +303,7 @@ Key choices:
 - **Two poses, 2D and 3D, both measured.** Every robot is solved twice from the same tag corners:
   - **2D** (`pose2d`): SE(2), assuming the robot is flat on the floor with its tags at known heights. It's the better-conditioned solve, so it's the reference for x, y and heading, and the accuracy targets apply to it.
   - **3D** (`pose`): a full 6-DoF solve with no flat-floor assumption. Its z, roll and pitch are measured, not filled in from the tag mounts, so its covariance shows how good the 3D pose really is, and tipping or climbing shows up.
-- **3D is weak from one straight-down camera.** Tilting a flat tag seen from right above barely changes its image, so roll and pitch are poorly known and can flip sign. Overlapping views, bridge cameras, or robot tags at different heights or angles improve it. The 3D covariance has to reflect this. Stage 1 measures 3D accuracy before setting any target for it.
+- **3D is weak from one straight-down camera.** Tilting a flat tag seen from right above barely changes its image, so roll and pitch are poorly known and can flip sign. Overlapping views, bridge cameras, or robot tags at different heights or angles improve it. The 3D covariance has to reflect this. Measure 3D accuracy before setting any target for it.
 - **Without tags there's no 3D measurement.** For `ml`, `pose` assumes a flat floor, with a large z, roll and pitch covariance.
 - **Velocity comes from the 2D tracker**, not from differencing published poses.
 - **Triangulate, don't average.** When two or more cameras see the same tag in the same frame time, solve from all corners together. With only one camera, solve from that view alone, with larger covariance.
@@ -354,7 +354,7 @@ Ground Truth serves its streams itself. The question is which format the Advanta
 | Server complexity | Very low | Low–medium (encode, frame, send) | High (signalling, ICE/DTLS/SRTP, a library like libdatachannel or GStreamer `webrtcbin`) |
 | Recording the same stream | Big files | Remux straight to MP4 | Needs re-capture |
 
-**Recommendation:** use **H.264 over WebSocket with WebCodecs** as the main format. It has low bandwidth, low latency, exact capture timestamps per frame (which the tab needs to line up with the log timeline), and a simple server. Add **MJPEG** as the fallback format every stream can also offer. That keeps the tab compatible with WPILib CameraServer and with machines whose decoders fail. Hold WebRTC for later: if Stage 2 finds WiFi congestion makes the WebSocket stream unusable, its congestion control is worth the added complexity.
+**Recommendation:** use **H.264 over WebSocket with WebCodecs** as the main format. It has low bandwidth, low latency, exact capture timestamps per frame (which the tab needs to line up with the log timeline), and a simple server. Add **MJPEG** as the fallback format every stream can also offer. That keeps the tab compatible with WPILib CameraServer and with machines whose decoders fail. Hold WebRTC for later: if testing shows that WiFi congestion makes the WebSocket stream unusable, its congestion control is worth the added complexity.
 
 Encoding: hardware encoders where available (NVENC, Intel Quick Sync and AMD AMF, all through FFmpeg or GStreamer), and `x264` with `zerolatency` as the software fallback. Settings: no B-frames, keyframe every 1–2 s, plus a keyframe on request when a client joins.
 

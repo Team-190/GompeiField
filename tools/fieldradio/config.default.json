@@ -1,0 +1,30 @@
+{
+  "team": 0,
+  "router": {
+    "setup_address": "192.168.1.1",
+    "port": 443,
+    "user": "root",
+    "password_ref": "router",
+    "certificate_sha256": ""
+  },
+  "addresses": {
+    "router_host": 254,
+    "hub_host": 250,
+    "hub_mac": "",
+    "dhcp_first": 20,
+    "dhcp_last": 199
+  },
+  "wifi": {
+    "radios": ["radio0", "radio1"],
+    "country": "US",
+    "password_ref": "wifi",
+    "allow_wpa2": false
+  },
+  "ports": {
+    "team": ["lan1", "lan2", "lan3", "lan4"],
+    "uplink": "wan"
+  },
+  "uplink": "ethernet",
+  "confirm_timeout_s": 30,
+  "poll_interval_s": 5
+}

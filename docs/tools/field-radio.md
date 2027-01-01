@@ -1,6 +1,6 @@
 # Field Radio
 
-> **Status:** design draft. Claims about the VH-109 V2 are marked **verified** (with a source) or **open**. Check the open ones on real hardware in [Stage 3](../stages/STAGE-3-field-radio.md) before relying on them.
+> **Status:** the tool works for one team (Profile A) against a virtual OpenWrt router, WiFi excepted. It has never run on a real router or with a VH-109. See [What's built](#whats-built). Claims about the VH-109 V2 are marked **verified** (with a source) or **open**. Check the open ones on real hardware before relying on them.
 
 Field Radio builds a field network where people's laptops and phones can reach **both the robot and the internet** at once. Drive team, programmers and visitors don't have to keep switching between the robot network and venue WiFi.
 
@@ -25,7 +25,7 @@ Field Radio builds a field network where people's laptops and phones can reach *
 - **Firmware can be updated**: you upload the "Radio Variant" image from the Vivid-Hosting firmware releases page on the radio's web page (`http://radio.local/`), with its SHA-256 checksum. Updating isn't needed on firmware 1.3.0 or later. The radio's fallback address is `http://192.168.69.1/`, reached from a laptop set to 192.168.69.2.
 - The robot radio can also host a 2.4 GHz network for practice, and a V2 also a 5 GHz one. Vivid-Hosting doesn't recommend this, because of poor performance.
 
-**Still unconfirmed, from team research:** the V2 runs **only Vivid-Hosting firmware** (no third-party images such as OpenWrt), and it **has no built-in internet uplink, NAT or routing**. The WPILib pages say nothing about either point. See [open question 5](#open-questions-stage-3).
+**Still unconfirmed, from team research:** the V2 runs **only Vivid-Hosting firmware** (no third-party images such as OpenWrt), and it **has no built-in internet uplink, NAT or routing**. The WPILib pages say nothing about either point. See [open question 5](#open-questions).
 
 That's why the design uses the V2 **only as a stock FRC robot-link access point**, and puts everything else on a separate OpenWrt router.
 
@@ -33,7 +33,7 @@ That's why the design uses the V2 **only as a stock FRC robot-link access point*
 
 An OpenWrt router handles everything the V2 can't: the people SSID, VLANs, DHCP and DNS, routing, NAT, firewall and the uplink.
 
-- **Reference device (confirm):** a WiFi 6, dual-band router supported by upstream OpenWrt (not just a vendor fork), with ≥ 4 gigabit LAN ports and a separate WAN port. One candidate is the GL.iNet GL-MT6000, which is supported in upstream OpenWrt. The final choice depends on Stage 3 tests.
+- **Reference device (confirm):** a WiFi 6, dual-band router supported by upstream OpenWrt (not just a vendor fork), with ≥ 4 gigabit LAN ports and a separate WAN port. One candidate is the GL.iNet GL-MT6000, which is supported in upstream OpenWrt. The final choice depends on hardware tests.
 - **OpenWrt version:** pinned in `versions.json` and shared with the CI VM image.
 - **Packages:** `rpcd`, `uhttpd-mod-ubus` (JSON-RPC management), `travelmate` (WiFi client uplink to venue WiFi or a hotspot), `umdns` (mDNS reflection between segments), `luci` (optional, for manual debugging).
 
@@ -57,7 +57,7 @@ An OpenWrt router handles everything the V2 can't: the people SSID, VLANs, DHCP 
 
 - The team's robot segment `10.TE.AM.0/24` is a **bridge** on the router. It joins the V2's LAN port, the people SSID and the hub's port.
 - People are **on the robot subnet**, so the Driver Station, NT4, mDNS (`roborio-TEAM-frc.local` or the SystemCore name) and SSH work exactly as they do on the robot network. Nothing is NATed between people and the robot.
-- The router has a fixed address on the segment, outside every range FRC uses (proposed `10.TE.AM.254`; see [Addressing](#addressing-to-confirm-in-stage-3)). It is the **default gateway and DNS** for people's devices.
+- The router has a fixed address on the segment, outside every range FRC uses (proposed `10.TE.AM.254`; see [Addressing](#addressing-to-confirm)). It is the **default gateway and DNS** for people's devices.
 - The router plays the part the **field network** plays at an event: it hands people addresses from the same pool the field uses, and it is their way out. The robot radio keeps its own small pool for robot devices, as it does on the field.
 - Internet traffic goes from that bridge through NAT to the uplink. The robot keeps its own gateway (its radio), so it never routes to the internet.
 
@@ -78,7 +78,7 @@ Why bridge and not route? The Driver Station sends control packets to the robot 
 | Cellular | A USB modem or phone tethered to the router (optional, later) |
 | None | The network still works for robot access; the dashboard shows "no uplink" |
 
-### Addressing (to confirm in Stage 3)
+### Addressing (to confirm)
 
 FRC's own plan, **verified** from WPILib's [IP Configurations](https://docs.wpilib.org/en/latest/docs/networking/networking-introduction/ip-configurations.html) (read 2026-12-24):
 
@@ -105,9 +105,9 @@ GompeiField's proposal fits in what's left over (`.220–.254` is unused by FRC)
 
 An earlier draft put the router at `.4` and the hub at `.5`. Both are taken: `.4` by the AP-mode radio, and `.5` by a static Driver Station.
 
-Two DHCP servers can't both answer on the bridge. Whether the router's pool is safe depends on [open question 2](#open-questions-stage-3).
+Two DHCP servers can't both answer on the bridge. Whether the router's pool is safe depends on [open question 2](#open-questions).
 
-## Open questions (Stage 3)
+## Open questions
 
 1. **Robots per V2:** can one AP-mode V2 serve several robots (several team SSIDs or VLANs), or is it one per team? If it's one per team, Profile B needs one V2 per team, all on the router's switch, or a VH-113 for a full field.
 2. **DHCP on the robot segment:** *partly answered.* The robot radio does run a DHCP server: `.200–.219` on the field, and at home it also serves the Driver Station (WPILib's IP Configurations). Still open:
@@ -117,6 +117,40 @@ Two DHCP servers can't both answer on the bridge. Whether the router's pool is s
 3. **What the V2 expects upstream:** *partly answered.* At home the AP-mode radio takes the static address `10.TE.AM.4`. Still open: does it pass traffic from wired devices it doesn't know (the router, the hub, people on the bridge) across to the robot, and does it need anything from its Ethernet side (a gateway, DHCP)?
 4. **V2 status:** does the V2 expose any read-only status (web page, SNMP, API) the tool can poll, beyond ping and link state?
 5. **Firmware lock:** *partly answered.* The V2's firmware *can* be updated, with Vivid-Hosting's images through its web page (WPILib's Programming your Radio). Still open: confirm with a source that it accepts only Vivid-Hosting images, and that it has no uplink, NAT or routing. If either turns out wrong, re-check whether the router is still needed.
+
+## What's built
+
+`tools/fieldradio/` is a C++ tool on the C++ SDK. `core/` holds the logic (config, UCI model and diff, renderer, router client, controller); `app/` connects it to the hub.
+
+### Set it up
+
+1. On the router: a fresh OpenWrt, with a root password set.
+2. Give the hub the address `10.TE.AM.250` by hand, next to the one it uses to reach the router now (`192.168.1.x`). The router moves to `10.TE.AM.254` when the config is applied, and undoes the change if the hub can't follow it there.
+3. Put the passwords in `secrets.json` in the tool's data folder (`<hub data>/tools/fieldradio/data/`), readable only by the hub's user (`chmod 600`):
+
+   ```json
+   {"router": "the router's root password", "wifi": "the WiFi password"}
+   ```
+
+4. In the dashboard, set the team, and the router's port and radio names if they differ from the defaults. The tool then reports the certificate the router shows. If it's your router, copy that fingerprint into `router.certificate_sha256`. The tool sends no password before that.
+5. Run `apply-network` with `preview` to list the changes, then without it to make them. `network/status` shows how it ends.
+
+### How it behaves
+
+- **It owns the router's `network`, `wireless`, `dhcp` and `firewall` settings.** Anything else in them is removed, except the loopback, global network settings, `odhcpd` and each radio's hardware settings. Radios the config doesn't name are turned off.
+- **It backs up first.** Every apply and restore saves those four packages under `backups/` in the data folder. These files hold the WiFi password, so only their owner can read them.
+- **It confirms only at the router's new address,** and no sooner than 4 s after applying, so a change that cuts the hub off is never kept.
+- **DHCP isn't authoritative,** so the router doesn't refuse addresses the robot radio hands out ([open question 2](#open-questions)). It doesn't filter the radio's own offers.
+- **Robot devices get no internet.** The firewall rejects `.1` to `.19`, except `.5` (a Driver Station), on the way to the uplink.
+- **It works within LuCI's access rules** for the login it uses, so the router needs no extra packages.
+
+### Differences from the design below
+
+- **No hub secret store** exists yet, so passwords are in `secrets.json`.
+- **Logs in as root** by default. `router.user` can name another user, but there's no ready-made limited one yet.
+- **Backups are the four UCI packages,** not a full `sysupgrade` archive.
+- **NT topics** are `robot/radio` and `robot/controller` instead of `robots/<team>/link`: a manifest lists fixed topics, and Profile A has one team.
+- **Not built:** Profile B, WiFi and cellular uplinks, the SSH fallback, client counts per SSID (`clients/count` is DHCP leases), the client list, mDNS checks, and anything about the V2 beyond ping.
 
 ## Hub integration
 
@@ -137,4 +171,4 @@ The Field Radio tool runs under the hub like any other tool (see the [manifest t
 
 ## Testing
 
-See [Testing and CI](../TESTING-AND-CI.md). Unit tests check the UCI generated from the config against golden files. Integration tests boot OpenWrt in QEMU with network namespaces for the robot, people and uplink. HIL runs use the real V2 and the reference router.
+See [Testing and CI](../TESTING-AND-CI.md). Unit tests check the UCI generated from the config against golden files, and the client against a mock router. `tests/fieldradio/openwrt_vm_test.py` boots OpenWrt in QEMU with network namespaces for the hub, robot, client and uplink. HIL runs use the real V2 and the reference router.

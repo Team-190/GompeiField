@@ -36,6 +36,24 @@ if(GF_PYTHON_FOUND)
   add_dependencies(gompeifield_contract_tests hellofield_python_bundle)
   add_dependencies(gompeifield_contract_tests hellofield_python)
 endif()
+if(TARGET fieldradio)
+  target_sources(gompeifield_contract_tests PRIVATE fieldradio_contract_test.cpp)
+  target_include_directories(
+    gompeifield_contract_tests
+    PRIVATE "${PROJECT_SOURCE_DIR}/tools/fieldradio/core/tests"
+  )
+  target_link_libraries(
+    gompeifield_contract_tests
+    PRIVATE gompeifield::fieldradio_core gompeifield::common
+  )
+  target_compile_definitions(
+    gompeifield_contract_tests
+    PRIVATE
+      GF_FIELDRADIO="${CMAKE_BINARY_DIR}/tools/cpp/fieldradio"
+      GF_FIELDRADIO_GOLDEN="${PROJECT_SOURCE_DIR}/tools/fieldradio/core/tests/golden"
+  )
+  add_dependencies(gompeifield_contract_tests fieldradio)
+endif()
 gf_target_defaults(gompeifield_contract_tests)
 gf_copy_runtime_libs(gompeifield_contract_tests)
 if(NOT MSVC)
@@ -51,6 +69,10 @@ gtest_discover_tests(
 # Started by hand, without the hub's environment: a plain message and exit 1.
 add_test(NAME hellofield.cpp.by_hand COMMAND hellofield_cpp)
 set(_gf_by_hand hellofield.cpp.by_hand)
+if(TARGET fieldradio)
+  add_test(NAME fieldradio.by_hand COMMAND fieldradio)
+  list(APPEND _gf_by_hand fieldradio.by_hand)
+endif()
 if(GF_PYTHON_FOUND)
   add_test(
     NAME hellofield.python.by_hand
@@ -66,6 +88,6 @@ set_tests_properties(
   ${_gf_by_hand}
   PROPERTIES
     LABELS contract
-    PASS_REGULAR_EXPRESSION "hellofield: .*GOMPEIFIELD_HUB_URL"
+    PASS_REGULAR_EXPRESSION "(hellofield|fieldradio): .*GOMPEIFIELD_HUB_URL"
     ENVIRONMENT_MODIFICATION "GOMPEIFIELD_HUB_URL=unset:"
 )

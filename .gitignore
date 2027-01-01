@@ -15,7 +15,7 @@ Thumbs.db
 .envrc
 .direnv/
 
-# Python / Node (later milestones)
+# Python / Node
 __pycache__/
 *.pyc
 .venv/

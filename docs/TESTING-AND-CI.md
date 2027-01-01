@@ -1,6 +1,6 @@
 # Testing and CI
 
-> **Status:** design draft. The CI skeleton is built in [Stage 0](stages/STAGE-0-hub-and-sdk.md), before any tool, and every later stage adds its tests as it goes.
+> **Status:** design draft. The CI skeleton is built before any tool, and each tool adds its own tests.
 
 ## Principles
 
@@ -76,7 +76,7 @@ A branch is one way a decision can go. `if (a && b)` is one line but four branch
 | Ground Truth: geometry | Triangulation, multi-view fusion, reprojection error on known poses | GoogleTest |
 | Ground Truth: tracking | EKF predict/update, data association (gating, ID swaps), track birth/death, tag-ID-to-team assignment | GoogleTest |
 | Ground Truth: ML fallback | Pre/post-processing of model output, bumper colour classification, OCR result parsing on fixture crops | pytest |
-| Field Radio | Turning the declarative field config into OpenWrt UCI (network, wireless, dhcp, firewall), compared against golden files. Subnet allocation for each team. Config diffing | pytest (or GoogleTest if written in C++) |
+| Field Radio | Turning the declarative field config into OpenWrt UCI (network, wireless, dhcp, firewall), compared against golden files. Subnet allocation for each team. Config diffing. The router client and controller against a mock router (HTTPS, sessions, staged changes, rollback) | GoogleTest |
 | Dashboard | Building a form from a JSON Schema and checking values against it, the API client (cookies, problem+json, 422 paths), certificate pinning against a real self-signed server, the event stream's reconnects, the NT4 client and msgpack, pose decoding, saved hubs, and widget tests for the form, a live panel and the connect/trust flow | `flutter test` |
 | AdvantageScope Live Video tab | Stream advertisement parsing, source selection, timestamp alignment | AdvantageScope's own test setup (upstream conventions) |
 
@@ -89,7 +89,7 @@ These catch the places where two parts disagree:
 - **Manifest against runtime.** For every tool in the repo: start it under the hub, collect the NT topics it actually publishes and the streams it advertises, and fail if they differ from the manifest.
 - **Stream spec.** Every advertised stream parses with the reference parser used by the AdvantageScope tab.
 
-What runs now (`ctest -L contract`): `tests/contract/` installs each build of `hellofield` (C++ and Python) under the real `gompeifieldd`, over HTTPS, and checks the same things for both. It reaches `running`; the NT topics under `/GompeiField/hellofield/` are exactly the manifest's, with their struct schemas; it publishes at the configured rate and follows a config change without restarting; the hub rejects a config that fails the schema; `reset-counter` works through the API; and `stop` ends it with exit code 0 on the shutdown message. Each SDK also has its own suite against its fake hub (`ctest -L sdk`), which fails on anything the fake hub lists in `problems`.
+What runs now (`ctest -L contract`): `fieldradio` under the real hub, setting up a mock router, with its NT topics checked against its manifest. For `hellofield`, `tests/contract/` installs each build of `hellofield` (C++ and Python) under the real `gompeifieldd`, over HTTPS, and checks the same things for both. It reaches `running`; the NT topics under `/GompeiField/hellofield/` are exactly the manifest's, with their struct schemas; it publishes at the configured rate and follows a config change without restarting; the hub rejects a config that fails the schema; `reset-counter` works through the API; and `stop` ends it with exit code 0 on the shutdown message. Each SDK also has its own suite against its fake hub (`ctest -L sdk`), which fails on anything the fake hub lists in `problems`.
 
 OpenAPI conformance (`ctest -L conformance`, Linux): [`tests/conformance/`](../tests/conformance/README.md) runs a probe tool, written from the spec without an SDK, under the real hub and under both fake hubs. Against the real hub, every HTTP response and WebSocket message is checked against `api/openapi.yaml`, and the run fails if a status the spec documents was never produced. Each fake must send only messages in the spec, shaped like the real hub's, and must report every message the spec forbids. Not yet: streams.
 
@@ -114,15 +114,17 @@ The hub half of this list runs now: `hub/tests/integration/` starts the real `go
 
 ### Ground Truth
 
-- **Synthetic scenes:** a scene generator (Stage 1) renders the rig's camera views (straight-down ceiling cameras and tilted bridge cameras) of a field with wall tags, upward marks and robots carrying top tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
+- **Synthetic scenes:** a scene generator renders the rig's camera views (straight-down ceiling cameras and tilted bridge cameras) of a field with wall tags, upward marks and robots carrying top tags, from known 3D poses and known camera calibrations. It adds noise, blur, occlusion and lighting changes. The full pipeline runs on those frames and the test checks:
   - position error (RMS and 95th percentile) and heading error are under the thresholds in [ground-truth.md](tools/ground-truth.md#goals)
   - correct team IDs, and ID swaps per minute under a threshold
   - end-to-end latency under the budget, on the CI runner (with a separate, looser threshold, since CI runners are slower)
   - calibration changes during a run: a camera bumped within the limits is re-localized on its own, and robot accuracy recovers in time; a large bump marks the camera `degraded` and its measurements never reach the tracker; a moved mark is followed by the as-built map; a moved field is followed as one event; a bumped camera with no marks in view is corrected once a robot drives through its overlap
-- **Recorded datasets:** real multi-camera recordings with surveyed ground truth (Stage 1 and on). The full set replays nightly, and a short slice runs on every PR.
+- **Recorded datasets:** real multi-camera recordings with surveyed ground truth. The full set replays nightly, and a short slice runs on every PR.
 - **Outputs:** an NT4 client checks pose topics and timestamps. A stream client checks that the stitched and raw streams start, report the advertised codec and keep frame rate.
 
 ### Field Radio (Linux runner)
+
+What runs now: `tests/fieldradio/openwrt_vm_test.py --build build/linux-debug`, by hand, in about a minute. It needs QEMU, `ip` and unprivileged user namespaces, but not root, and doesn't touch the machine's own network. It covers the list below except mDNS and the WiFi client uplink. It also checks that the router undoes a change that cuts the hub off, and that nothing upstream can connect to the router itself. The virtual router has no WiFi, so the wireless settings are only checked against golden files. It isn't a CI job yet.
 
 ```
   netns "client" ──veth── ┐

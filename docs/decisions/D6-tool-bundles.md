@@ -28,4 +28,4 @@ A tool ships as a `.gftool` bundle: a zip with `gompeifield-tool.toml` at the to
 - `run.runtime` (`native` or `python`) is in the manifest schema. Python tools list the same script as the entrypoint for every platform.
 - The hub package depends on `python3` at the minor version its packaged wheels are built for (`versions.json` `hub_python`), and installing it downloads those wheels at build time.
 - An upgrade whose config schema rejects the stored config starts from the new version's defaults. The old config is kept as `config.json.invalid` and comes back on a rollback, if the earlier version accepts it.
-- Bundles are not signed yet. Installing one needs the field password (D5); signing is in [Stage 4](../stages/STAGE-4-ecosystem.md).
+- Bundles are not signed yet. Installing one needs the field password (D5); signing is planned.

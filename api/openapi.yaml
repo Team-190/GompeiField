@@ -598,7 +598,7 @@ components:
             estimated_error_ms:
               type: [number, "null"]
               minimum: 0
-              description: Null until the hub measures it (Stage 2, Ground Truth).
+              description: Null if the hub doesn't measure it.
         tls:
           type: object
           required: [enabled, fingerprint_sha256]

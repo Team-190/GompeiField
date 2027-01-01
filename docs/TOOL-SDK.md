@@ -1,6 +1,6 @@
 # GompeiField Tool SDK
 
-> **Status:** implemented by the hub and both SDKs (Stage 0); `streams` is specified but not used yet. This doc is the contract between the hub and every tool, first-party or third-party. If a tool follows it, the hub can run it.
+> **Status:** implemented by the hub and both SDKs; `streams` is specified but not used yet. This doc is the contract between the hub and every tool, first-party or third-party. If a tool follows it, the hub can run it.
 
 A tool is:
 
@@ -101,7 +101,7 @@ action = "reset-counter"
 | `ui.panels` | Widgets show only the tool's own `nt.publishes` topics, with a type the widget can draw: `value` (int, double, float, boolean, string), `boolean` (boolean), `graph` (int, double, float), `field` (`struct:Pose2d`, `struct:Pose3d` and their arrays). `action` widgets name one of the tool's `[[actions]]`. Tools ship no UI code |
 | `streams` | Each stream must also be advertised at runtime, following the [stream advertisement spec](advantagescope-live-video.md#stream-advertisement-spec) |
 
-The manifest schema itself lives in `schemas/manifest.schema.json` (Stage 0). CI checks every manifest in the repo against it.
+The manifest schema itself lives in `schemas/manifest.schema.json`. CI checks every manifest in the repo against it.
 
 ## Environment
 
@@ -212,7 +212,7 @@ Each SDK also includes a **fake hub** for tests: `gompeifield::sdk::testing::Fak
 
 `tools/hellofield/` is written twice against one manifest: `cpp/main.cpp` (C++ SDK) and `python/hellofield.py` (Python SDK). It publishes a counter and a fake robot `Pose2d` driving a circle around the middle of the field, has one action (`reset-counter`), and follows its config (`publish_rate_hz`, `fake_pose_radius_m`) live. It's the contract tests' target and the template for new tools. The build puts each version in a ready-to-install tool directory, `<build>/tools/cpp/hellofield/` and `<build>/tools/python/hellofield/`. The Python one's manifest is the shared one with `runtime = "python"` and the script as the entrypoint. It's also packed as `<build>/tools/bundles/hellofield-<version>-python.gftool`, which the hub package ships as an example to install over the C++ one.
 
-It doesn't have a media stream or a dashboard panel yet; those return to its manifest with the live video work and the dashboard milestone.
+It doesn't have a media stream or a dashboard panel.
 
 ## Bundles
 
@@ -241,7 +241,7 @@ gompeifield tool remove my-tool         # the tools-dir copy, if there is one, t
 | `hardware` | `camera:any` (one or more) | `network:openwrt-router` |
 | `permissions` | `usb`, `network.lan` | `network.lan` |
 | `config.schema` | cameras, calibration set, robot tag map, tracking params, stream settings | router address and credentials ref, SSIDs, uplink mode, team subnets |
-| `nt.publishes` | `robots/<team>/pose` (`struct:Pose3d`), `robots/<team>/pose2d` (`struct:Pose2d`), `robots/<team>/velocity` (`struct:ChassisSpeeds`), `robots/<team>/covariance` and `robots/<team>/covariance2d` (`double[]`), `robots/poses` (`struct:Pose3d[]`), `robots/teams` (`int[]`), `cameras/<n>/status`, `cameras/<n>/pose`, `calibration/version`, `field/tags`, `latency_ms` | `router/status`, `uplink/status`, `clients/count`, `robots/<team>/link` |
+| `nt.publishes` | `robots/<team>/pose` (`struct:Pose3d`), `robots/<team>/pose2d` (`struct:Pose2d`), `robots/<team>/velocity` (`struct:ChassisSpeeds`), `robots/<team>/covariance` and `robots/<team>/covariance2d` (`double[]`), `robots/poses` (`struct:Pose3d[]`), `robots/teams` (`int[]`), `cameras/<n>/status`, `cameras/<n>/pose`, `calibration/version`, `field/tags`, `latency_ms` | `router/up`, `router/status`, `network/status`, `network/pending_changes`, `uplink/up`, `uplink/address`, `uplink/download_mbps`, `uplink/upload_mbps`, `clients/count`, `robot/radio`, `robot/controller` |
 | `streams` | `stitched` (top-down), `camera-<n>` (raw) | none |
 | `actions` | `calibrate-intrinsics`, `solve-extrinsics`, `accept-camera-pose`, `export-tag-layout`, `start-recording` | `apply-network`, `backup-router`, `restore-router`, `test-uplink` |
-| `ui.panels` | camera grid, calibration wizard | network map, client list |
+| `ui.panels` | camera grid, calibration wizard | network status, uplink graph, actions |

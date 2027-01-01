@@ -1,6 +1,6 @@
 # GompeiField architecture
 
-> **Status:** design draft, with the Stage 0 foundation in progress. Hub decisions D1–D5 are settled; see [Decisions](#decisions).
+> **Status:** design draft, with the foundation in progress. Hub decisions D1–D5 are settled; see [Decisions](#decisions).
 
 ## Goals
 
@@ -65,7 +65,7 @@ The registry holds every installed tool's manifest, its state, its endpoints (pu
 
 ### Control API
 
-HTTP/JSON plus one WebSocket per client, described by an OpenAPI 3.1 spec in `api/openapi.yaml` (Stage 0). The spec is the contract: CI checks the server against it, and the SDKs are written against it.
+HTTP/JSON plus one WebSocket per client, described by an OpenAPI 3.1 spec in `api/openapi.yaml`. The spec is the contract: CI checks the server against it, and the SDKs are written against it.
 
 | Endpoint | Use |
 |---|---|
@@ -113,7 +113,7 @@ Ground Truth needs every camera frame time on one clock, and robot logs need to 
 
 | OS | Time sync approach |
 |---|---|
-| Ubuntu | `chrony` disciplines the clock. `linuxptp` is needed if the hub joins the camera nodes' PTP clock (Stage 1) |
+| Ubuntu | `chrony` disciplines the clock. `linuxptp` is needed if the hub joins the camera nodes' PTP clock |
 | Windows | Windows Time is good to milliseconds at best. That doesn't affect sync between cameras, but it can limit how well camera times line up with robot logs, so the dashboard shows an estimated sync quality |
 | Camera nodes (Linux) | PTP between the nodes over Ethernet, with hardware timestamps. Each node triggers its own cameras on a shared schedule and stamps frames with the trigger time |
 
@@ -156,7 +156,7 @@ OS-specific code sits behind one interface in the hub (and in the SDKs where too
 | Process control and grouping | `fork`/`exec` into a new process group with `PR_SET_PDEATHSIG`; cgroup v2 when the service is systemd-managed | `CreateProcess` + a Job Object per tool (`KILL_ON_JOB_CLOSE`) |
 | Service install | systemd unit | Windows Service (SCM) |
 | Graceful stop | Control-channel `shutdown`, then SIGTERM / SIGKILL | Control-channel `shutdown`, then Job Object terminate |
-| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error estimate comes in Stage 1) | `w32tm /query` plus our own estimate |
+| Time sync status | `chronyc tracking` / PTP status (hub core reports only the source; the error isn't estimated yet) | `w32tm /query` plus our own estimate |
 | mDNS | Avahi (system) | Windows' built-in DNS-SD APIs (`DnsServiceRegister`) |
 | Cameras plugged into the hub (bench tests; the Ground Truth rig captures on its camera nodes, with V4L2) | V4L2, GStreamer | Media Foundation, GStreamer |
 | Firewall rules for the hub's own ports | `ufw` / nftables, from the installer | Windows Defender Firewall rules, from the installer |
@@ -176,7 +176,7 @@ Network routing is **not** in the platform layer. Field Radio puts routing and N
 ## Development setup
 
 - This repo has **no `flake.nix`**. Development happens mostly on NixOS, using a devShell flake kept elsewhere on the developer's machine.
-- `versions.json` (Stage 0) pins every toolchain and dependency version: compilers, CMake, WPILib (`ntcore`, `wpiutil`), OpenCV, GStreamer and FFmpeg, Python, Flutter (the dashboard). The external devShell flake, the native setup scripts (`scripts/setup-ubuntu.sh`, `scripts/setup-windows.ps1`) and CI all read it, so there is one list of versions.
+- `versions.json` pins every toolchain and dependency version: compilers, CMake, WPILib (`ntcore`, `wpiutil`), OpenCV, GStreamer and FFmpeg, Python, Flutter (the dashboard). The external devShell flake, the native setup scripts (`scripts/setup-ubuntu.sh`, `scripts/setup-windows.ps1`) and CI all read it, so there is one list of versions.
 - NixOS is only a development host. It is never a target, and nothing in the runtime may assume Nix paths.
 
 ## Failure handling

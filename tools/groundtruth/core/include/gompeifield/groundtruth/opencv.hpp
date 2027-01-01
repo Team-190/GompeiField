@@ -1,7 +1,3 @@
-//
-// Created by elliotscher on 12/28/26.
-//
-
 #pragma once
 
 #include <Eigen/Geometry>

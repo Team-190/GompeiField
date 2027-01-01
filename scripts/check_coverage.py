@@ -26,6 +26,7 @@ SHIPPED = {
     "sdk/python": ["sdk/python/src/**/*.py"],
     "tools/hellofield": ["tools/hellofield/cpp/**/*.cpp", "tools/hellofield/python/**/*.py"],
     "tools/groundtruth": ["tools/groundtruth/*/src/**/*.cpp"],
+    "tools/fieldradio": ["tools/fieldradio/core/src/**/*.cpp", "tools/fieldradio/app/**/*.cpp"],
     "dashboard": ["dashboard/lib/**/*.dart"],
 }
 

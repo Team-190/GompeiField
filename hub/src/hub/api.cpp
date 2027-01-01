@@ -164,7 +164,7 @@ json Hub::Impl::hubInfo() const {
   out["field_version"] = field->version();
   json timeSync(jsoncons::json_object_arg);
   timeSync["source"] = timeSyncSource();
-  timeSync["estimated_error_ms"] = json::null();  // measured from Stage 1 (Ground Truth)
+  timeSync["estimated_error_ms"] = json::null();  // not measured
   out["time_sync"] = std::move(timeSync);
   json tlsInfo(jsoncons::json_object_arg);
   tlsInfo["enabled"] = tlsEnabled;

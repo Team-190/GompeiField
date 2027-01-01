@@ -2,7 +2,7 @@
 
 **A toolsuite for running and using an FRC field, built by Team 190, Gompei and the H.E.R.D.**
 
-> **Status:** pre-alpha. Stage 0 is in progress: the hub, both SDKs, `hellofield`, the dashboard app and the Linux packages work and are tested on Linux. The Windows side (build, service, MSIs) is written but hasn't run yet. See the [roadmap](docs/ROADMAP.md).
+> **Status:** pre-alpha. The hub, both SDKs, `hellofield`, the dashboard app and the Linux packages work and are tested on Linux. The Windows side (build, service, MSIs) is written but hasn't run yet.
 
 ## What GompeiField is
 
@@ -24,7 +24,7 @@ Alongside these, we plan an upstream contribution to AdvantageScope: a generic *
 ## Platforms
 
 - **Runs on:** Windows and Ubuntu 26.04 LTS, on an x86 mini PC or laptop.
-- **Developed on:** mostly NixOS, using a devShell flake kept outside this repo. Dependency versions are pinned in `versions.json` (added in Stage 0), which both that flake and CI follow.
+- **Developed on:** mostly NixOS, using a devShell flake kept outside this repo. Dependency versions are pinned in `versions.json`, which both that flake and CI follow.
 
 ## Scope note
 
@@ -94,6 +94,4 @@ The control API is HTTPS on port 5800, with a self-signed certificate made on fi
 | [Field Radio](docs/tools/field-radio.md) | Field network tool |
 | [AdvantageScope Live Video tab](docs/advantagescope-live-video.md) | Generic live video tab, for an upstream PR |
 | [Testing and CI](docs/TESTING-AND-CI.md) | Unit, contract, integration and hardware testing; CI matrix |
-| [Roadmap](docs/ROADMAP.md) | Stages, and a link to each stage's doc |
 | [Decisions](docs/decisions/README.md) | Settled design decisions (D1–D5) |
-| [Design plan](docs/DESIGN-PLAN.md) | The plan these docs were written from |

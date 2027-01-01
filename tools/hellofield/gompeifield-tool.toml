@@ -2,9 +2,7 @@
 # against this one manifest: cpp/main.cpp (C++ SDK) and python/hellofield.py
 # (Python SDK). See docs/TOOL-SDK.md.
 #
-# Not here yet: [[streams]] (needs the live video work, Stage 2). It comes
-# back with that milestone, so the contract tests can check what the tool
-# really serves.
+# There's no [[streams]], because this tool doesn't serve any video.
 
 [tool]
 id          = "hellofield"

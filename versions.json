@@ -94,8 +94,10 @@
     "coverage": "7.18"
   },
   "openwrt": {
-    "$comment": "x86-64 image for the Stage 3 QEMU integration tests. Pinned when Stage 3 starts.",
-    "version": null
+    "$comment": "x86-64 image for Field Radio's virtual network test (tests/fieldradio). The real router should run the same version.",
+    "version": "25.12.7",
+    "url": "https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/openwrt-25.12.7-x86-64-generic-ext4-combined.img.gz",
+    "sha256": "968ef1e1c9aaa312048a13f175c9fe98de758b304fffa08cb9e61e182fca4821"
   },
   "hub_python": {
     "$comment": "The Python the hub package ships for tools with run.runtime = \"python\" (packaging/python-runtime.cmake). Linux uses the distribution's python3, which must be this minor version (Ubuntu 26.04: 3.14); Windows bundles python.org's embeddable build. The SDK's dependencies follow wpilib.version and python_deps.",

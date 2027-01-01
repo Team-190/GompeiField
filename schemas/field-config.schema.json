@@ -44,7 +44,7 @@
       "items": { "$ref": "#/$defs/team" }
     },
     "match": {
-      "description": "Optional practice match state (later stage).",
+      "description": "Optional practice match state.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

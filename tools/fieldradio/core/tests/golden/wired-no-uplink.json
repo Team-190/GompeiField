@@ -1,0 +1,137 @@
+{
+    "dhcp": {
+        "gf_dns": {
+            ".anonymous": false, 
+            ".name": "gf_dns", 
+            ".type": "dnsmasq", 
+            "authoritative": "0", 
+            "domain": "gf.lan", 
+            "domainneeded": "1", 
+            "expandhosts": "1", 
+            "leasefile": "/tmp/dhcp.leases", 
+            "local": "/gf.lan/", 
+            "localise_queries": "1", 
+            "localservice": "1", 
+            "rebind_protection": "1", 
+            "resolvfile": "/tmp/resolv.conf.d/resolv.conf.auto"
+        }, 
+        "gf_hub": {
+            ".anonymous": false, 
+            ".name": "gf_hub", 
+            ".type": "host", 
+            "ip": "10.1.90.250", 
+            "mac": "02:00:00:00:01:90", 
+            "name": "gompeifield"
+        }, 
+        "gf_hub_name": {
+            ".anonymous": false, 
+            ".name": "gf_hub_name", 
+            ".type": "domain", 
+            "ip": "10.1.90.250", 
+            "name": "gompeifield"
+        }, 
+        "gf_team": {
+            ".anonymous": false, 
+            ".name": "gf_team", 
+            ".type": "dhcp", 
+            "dhcpv4": "server", 
+            "dhcpv6": "disabled", 
+            "interface": "gf_team", 
+            "leasetime": "2h", 
+            "limit": "180", 
+            "ra": "disabled", 
+            "start": "20"
+        }, 
+        "odhcpd": {
+            ".anonymous": false, 
+            ".name": "odhcpd", 
+            ".type": "odhcpd", 
+            "hostsdir": "/tmp/hosts", 
+            "leasefile": "/tmp/odhcpd.leases", 
+            "leasetrigger": "/usr/sbin/odhcpd-update", 
+            "loglevel": "4", 
+            "maindhcp": "0", 
+            "piodir": "/tmp/odhcpd-piodir"
+        }
+    }, 
+    "firewall": {
+        "gf_defaults": {
+            ".anonymous": false, 
+            ".name": "gf_defaults", 
+            ".type": "defaults", 
+            "forward": "REJECT", 
+            "input": "REJECT", 
+            "output": "ACCEPT", 
+            "syn_flood": "1"
+        }, 
+        "gf_zone_team": {
+            ".anonymous": false, 
+            ".name": "gf_zone_team", 
+            ".type": "zone", 
+            "forward": "ACCEPT", 
+            "input": "ACCEPT", 
+            "name": "team", 
+            "network": [
+                "gf_team"
+            ], 
+            "output": "ACCEPT"
+        }
+    }, 
+    "network": {
+        "gf_bridge": {
+            ".anonymous": false, 
+            ".name": "gf_bridge", 
+            ".type": "device", 
+            "bridge_empty": "1", 
+            "name": "br-team", 
+            "ports": [
+                "eth0", 
+                "eth2"
+            ], 
+            "type": "bridge"
+        }, 
+        "gf_team": {
+            ".anonymous": false, 
+            ".name": "gf_team", 
+            ".type": "interface", 
+            "device": "br-team", 
+            "ipaddr": "10.1.90.254", 
+            "netmask": "255.255.255.0", 
+            "proto": "static"
+        }, 
+        "globals": {
+            ".anonymous": false, 
+            ".name": "globals", 
+            ".type": "globals", 
+            "ula_prefix": "fd00:190::/48"
+        }, 
+        "loopback": {
+            ".anonymous": false, 
+            ".name": "loopback", 
+            ".type": "interface", 
+            "device": "lo", 
+            "ipaddr": [
+                "127.0.0.1/8"
+            ], 
+            "proto": "static"
+        }
+    }, 
+    "wireless": {
+        "radio0": {
+            ".anonymous": false, 
+            ".name": "radio0", 
+            ".type": "wifi-device", 
+            "band": "2g", 
+            "disabled": "1", 
+            "type": "mac80211"
+        }, 
+        "radio1": {
+            ".anonymous": false, 
+            ".name": "radio1", 
+            ".type": "wifi-device", 
+            "band": "5g", 
+            "disabled": "1", 
+            "type": "mac80211"
+        }
+    }
+}
