@@ -1,4 +1,4 @@
-// Pinning the hub's certificate (decision D4). The hub's certificate is
+// Pinning the hub's certificate. The hub's certificate is
 // self-signed, so the app trusts no CA for it: every connection calls back
 // here, and only the pinned SHA-256 fingerprint is accepted.
 

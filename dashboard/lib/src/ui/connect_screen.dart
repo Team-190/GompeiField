@@ -1,5 +1,5 @@
 // Picking a hub: saved ones, ones found over mDNS, or an address. The first
-// connection to a hub shows its certificate fingerprint to trust (D4).
+// connection to a hub shows its certificate fingerprint to trust.
 
 import 'dart:async';
 

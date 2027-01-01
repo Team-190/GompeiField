@@ -1,6 +1,6 @@
 #pragma once
 
-// The tool side of the GompeiField contract (docs/TOOL-SDK.md):
+// The tool side of the GompeiField contract:
 //
 //   auto tool = gompeifield::sdk::Tool::fromEnv();
 //   auto counter = tool.nt().publishInt("counter");

@@ -1,5 +1,5 @@
-# Field Radio: sets up and watches the field's OpenWrt router
-# (docs/tools/field-radio.md). One team for now (Profile A).
+# Field Radio: sets up and watches the field's OpenWrt router,
+# for one team.
 
 [tool]
 id          = "fieldradio"

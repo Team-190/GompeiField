@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs every test and checks that they run every line and branch we ship: C++ (Clang),
-# Python (coverage.py) and Dart (flutter test). The rule, and how to exclude a
-# line that can't be tested, are in docs/TESTING-AND-CI.md. Linux only.
+# Python (coverage.py) and Dart (flutter test). To exclude a
+# line that can't be tested, mark it and say why: "LCOV_EXCL_LINE: <why>" in C++,
+# "pragma: no cover - <why>" in Python. Linux only.
 #
 #   scripts/setup-python.sh --coverage   # once
 #   scripts/coverage.sh                  # more arguments go to cmake's configure

@@ -1,5 +1,5 @@
 // gf-test-tool: a tool that follows the GompeiField tool contract
-// (docs/TOOL-SDK.md) and can misbehave on purpose, for the hub's
+// and can misbehave on purpose, for the hub's
 // integration tests. Hand-written against the wire protocol, not an SDK.
 //
 //   --mode normal           register, heartbeat, answer actions, exit on shutdown

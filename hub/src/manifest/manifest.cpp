@@ -127,7 +127,7 @@ ManifestLoader::ManifestLoader(std::string_view schemaJson) : impl_(compileSchem
 
 namespace {
 
-// Which NT types each widget kind can show (decision D4).
+// Which NT types each widget kind can show.
 bool widgetShows(std::string_view kind, std::string_view type) {
   if (kind == "value") {
     return type == "int" || type == "double" || type == "float" || type == "boolean" ||

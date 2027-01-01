@@ -1,6 +1,6 @@
 #pragma once
 
-// The per-tool supervisor state machine (docs/ARCHITECTURE.md, Supervisor).
+// The per-tool supervisor state machine.
 //
 // Pure logic: it never touches processes or sockets. Callers feed it events
 // (operator requests, process events, ticks) and carry out the Commands it

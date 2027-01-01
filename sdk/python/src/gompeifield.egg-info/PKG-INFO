@@ -1,7 +1,7 @@
 Metadata-Version: 2.4
 Name: gompeifield
 Version: 0.1.0
-Summary: Python SDK for GompeiField tools: the tool side of the hub contract (docs/TOOL-SDK.md)
+Summary: Python SDK for GompeiField tools: the tool side of the hub contract
 Author: Team 190
 License-Expression: BSD-3-Clause
 Requires-Python: >=3.12
@@ -13,9 +13,8 @@ Requires-Dist: pytest<10,>=9; extra == "test"
 
 # gompeifield (Python SDK)
 
-The tool side of the GompeiField hub contract. See `docs/TOOL-SDK.md` in the
-repository for the contract and `tools/hellofield/python/hellofield.py` for
-a complete tool.
+The tool side of the GompeiField hub contract. See
+`tools/hellofield/python/hellofield.py` in the repository for a complete tool.
 
 ```python
 import sys

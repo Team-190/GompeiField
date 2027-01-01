@@ -4,11 +4,11 @@ info:
   version: 1.0.0-draft
   summary: Control plane between gompeifieldd, its tools and the dashboard.
   description: |
-    Contract for the hub's control API (decision D2: HTTP/JSON + one WebSocket
+    Contract for the hub's control API (HTTP/JSON + one WebSocket
     per client). Data goes over NT4; media goes over side channels the tools
-    advertise. This API is only for control. See docs/ARCHITECTURE.md.
+    advertise. This API is only for control.
 
-    Auth (decision D5): reads are open by default. Writes need either a dashboard
+    Auth: reads are open by default. Writes need either a dashboard
     session (from POST /api/v1/session with the field password) or a tool's
     per-launch token (GOMPEIFIELD_TOKEN). An install can make reads need auth too.
 
@@ -116,7 +116,7 @@ paths:
       summary: Install or upgrade a tool from a .gftool bundle
       description: |
         The body is the bundle itself: a zip with gompeifield-tool.toml at the
-        top (docs/TOOL-SDK.md, Bundles). The hub checks it before changing
+        top. The hub checks it before changing
         anything: safe entry names, the manifest, an entrypoint for every
         platform it lists, that it runs on this hub's platform, and its config
         files.
@@ -546,7 +546,7 @@ components:
 
     ToolState:
       type: string
-      description: Supervisor states (docs/ARCHITECTURE.md, Supervisor).
+      description: Supervisor states.
       enum: [stopped, starting, registering, running, degraded, stopping, crashed, config-error, disabled]
 
     LogLevel:

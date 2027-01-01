@@ -32,7 +32,7 @@ sudo gompeifieldd set-password
 
 On Windows, from an administrator prompt: `gompeifieldd set-password`. Both read the installed config to find the data dir.
 
-To add your own tool, install its bundle: `gompeifield tool install my-tool-1.0.0.gftool` (or Install tool in the dashboard). A tool's directory copied into the local tools dir works too, after a service restart. See [Bundles](../docs/TOOL-SDK.md#bundles).
+To add your own tool, install its bundle: `gompeifield tool install my-tool-1.0.0.gftool` (or Install tool in the dashboard). A tool's directory copied into the local tools dir works too, after a service restart.
 
 ## The `gompeifield` CLI
 

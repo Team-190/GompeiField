@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Team-190/GompeiField/schemas/manifest.schema.json",
   "title": "GompeiField tool manifest (gompeifield-tool.toml)",
-  "description": "Contract version 1. See docs/TOOL-SDK.md. TOML manifests are checked against this schema after conversion to JSON.",
+  "description": "Contract version 1. TOML manifests are checked against this schema after conversion to JSON.",
   "type": "object",
   "required": [
     "tool",
@@ -249,7 +249,7 @@
       "additionalProperties": false,
       "properties": {
         "panels": {
-          "description": "Dashboard panels, drawn by the dashboard from these widgets (decision D4). Tools ship no UI code.",
+          "description": "Dashboard panels, drawn by the dashboard from these widgets. Tools ship no UI code.",
           "type": "array",
           "items": {
             "type": "object",

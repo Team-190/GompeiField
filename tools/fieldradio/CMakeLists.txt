@@ -1,4 +1,4 @@
-# Field Radio (docs/tools/field-radio.md): core/ does the work, app/ connects
+# Field Radio: core/ does the work, app/ connects
 # it to the hub. Built into <build>/tools/cpp/fieldradio/, ready to install.
 
 if(NOT GOMPEIFIELD_TLS)

@@ -1,7 +1,7 @@
 #pragma once
 
 // Tool manifests (gompeifield-tool.toml): parsing, JSON Schema validation and
-// the checks the schema can't express. See docs/TOOL-SDK.md.
+// the checks the schema can't express.
 
 #include <chrono>
 #include <filesystem>

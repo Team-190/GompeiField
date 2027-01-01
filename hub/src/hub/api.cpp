@@ -911,7 +911,7 @@ void Hub::Impl::setUpRoutes() {
              sendJson(res, recordingJson(file, false));
            });
 
-  // The dashboard is a desktop app (decision D4); a browser just gets a note.
+  // The dashboard is a desktop app; a browser just gets a note.
   svr.Get("/", [](const Request&, Response& res) {
     res.set_content(
         "GompeiField hub. Use the GompeiField dashboard app; the API is under /api/v1.\n",

@@ -5,7 +5,7 @@
 include(FetchContent)
 set(FETCHCONTENT_QUIET ON)
 
-# toml++: TOML parser for tool manifests (D3).
+# toml++: TOML parser for tool manifests.
 gf_cpp_dep(tomlplusplus)
 FetchContent_Declare(
   tomlplusplus
@@ -36,7 +36,7 @@ FetchContent_Declare(
   SYSTEM
 )
 
-# cpp-httplib: HTTP + WebSocket server and client for the control API (D2).
+# cpp-httplib: HTTP + WebSocket server and client for the control API.
 # HTTPS through OpenSSL when GOMPEIFIELD_TLS is on (the default).
 gf_cpp_dep(httplib)
 if(GOMPEIFIELD_TLS)

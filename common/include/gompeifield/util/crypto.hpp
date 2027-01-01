@@ -1,7 +1,7 @@
 #pragma once
 
 // Small, dependency-free crypto helpers for the hub: SHA-256 (manifest hashes),
-// HMAC-SHA-256 and PBKDF2-HMAC-SHA-256 (field password, D5), random tokens and
+// HMAC-SHA-256 and PBKDF2-HMAC-SHA-256 (field password), random tokens and
 // constant-time comparison. Not a general crypto library.
 
 #include <array>

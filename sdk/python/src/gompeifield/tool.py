@@ -1,4 +1,4 @@
-"""The tool side of the GompeiField contract (docs/TOOL-SDK.md).
+"""The tool side of the GompeiField contract.
 
     tool = Tool.from_env()
     counter = tool.nt.publish_int("counter")

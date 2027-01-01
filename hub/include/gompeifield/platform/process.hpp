@@ -1,7 +1,6 @@
 #pragma once
 
-// Tool process control, the same interface on Linux and Windows
-// (docs/ARCHITECTURE.md, Platform layer).
+// Tool process control, the same interface on Linux and Windows.
 //
 // Each child runs in its own group so everything it starts can be ended with
 // it: a process group on Linux (plus PR_SET_PDEATHSIG, so the tool dies if the

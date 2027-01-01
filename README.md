@@ -10,16 +10,16 @@ A practice field or offseason field has many problems no one solves well: you ca
 
 - **One hub, many tools.** `gompeifieldd` starts, watches and restarts every tool, gives them shared field config and time, and shows them all in one dashboard app on the field laptops.
 - **Same interface for every tool.** Each tool is a separate process with a manifest. It registers with the hub, publishes over NetworkTables 4 (NT4), and gets a dashboard page for free. AdvantageScope and robot code connect to the hub's NT4 server like they connect to a robot.
-- **Extendable.** Anyone can write a tool in any language against the [Tool SDK](docs/TOOL-SDK.md) contract.
+- **Extendable.** Anyone can write a tool in any language against the same contract the built-in ones use.
 
 ## First tools
 
-| Tool | What it does | Doc |
-|---|---|---|
-| **Ground Truth** | Outside-in tracking. Cameras around the field, with stitched views, find every robot and publish its field pose and a live video feed. | [docs/tools/ground-truth.md](docs/tools/ground-truth.md) |
-| **Field Radio** | A field network built from a VH-109 V2 radio plus an OpenWrt router, so laptops and phones can reach the robot and the internet at once. | [docs/tools/field-radio.md](docs/tools/field-radio.md) |
+| Tool | What it does |
+|---|---|
+| **Ground Truth** | Outside-in tracking. Cameras around the field, with stitched views, find every robot and publish its field pose and a live video feed. |
+| **Field Radio** | A field network built from a VH-109 V2 radio plus an OpenWrt router, so laptops and phones can reach the robot and the internet at once. |
 
-Alongside these, we plan an upstream contribution to AdvantageScope: a generic **Live Video** tab that can show Ground Truth's feed (or any other live camera stream). See [docs/advantagescope-live-video.md](docs/advantagescope-live-video.md).
+Alongside these, we plan an upstream contribution to AdvantageScope: a generic **Live Video** tab that can show Ground Truth's feed (or any other live camera stream).
 
 ## Platforms
 
@@ -83,15 +83,3 @@ Connect to `localhost` (or pick the hub from the list it finds over mDNS) and tr
 ### The hub
 
 The control API is HTTPS on port 5800, with a self-signed certificate made on first start (`curl --cacert gompeifield-data/tls/cert.pem https://localhost:5800/api/v1/tools`; `gompeifieldd tls-fingerprint --data-dir gompeifield-data` prints its fingerprint). NT4 is on 5810. `gompeifieldd --help` lists the options. To run the example tool, point `--tools-dir` at a built copy: `build/linux-debug/tools/cpp` (C++) or `build/linux-debug/tools/python` (Python).
-
-## Docs
-
-| Doc | Covers |
-|---|---|
-| [Architecture](docs/ARCHITECTURE.md) | The hub: supervisor, registry, API, NT4 data plane, shared services, packaging |
-| [Tool SDK](docs/TOOL-SDK.md) | The extension contract: manifest, lifecycle, SDKs, example tool |
-| [Ground Truth](docs/tools/ground-truth.md) | Camera tracking tool |
-| [Field Radio](docs/tools/field-radio.md) | Field network tool |
-| [AdvantageScope Live Video tab](docs/advantagescope-live-video.md) | Generic live video tab, for an upstream PR |
-| [Testing and CI](docs/TESTING-AND-CI.md) | Unit, contract, integration and hardware testing; CI matrix |
-| [Decisions](docs/decisions/README.md) | Settled design decisions (D1–D5) |

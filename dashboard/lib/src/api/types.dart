@@ -128,7 +128,7 @@ class ManifestAction {
 
 enum WidgetKind { value, boolean, graph, field, action }
 
-// One widget of a declarative panel (decision D4; schemas/manifest.schema.json).
+// One widget of a declarative panel (schemas/manifest.schema.json).
 class PanelWidget {
   const PanelWidget({
     required this.kind,

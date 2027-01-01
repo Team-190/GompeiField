@@ -1,4 +1,4 @@
-# The dashboard (dashboard/, a Flutter desktop app; decision D4) builds with
+# The dashboard (dashboard/, a Flutter desktop app) builds with
 # Flutter, not CMake. This only adds its tests to ctest, so one ctest run
 # still covers everything:
 #   dashboard-unit  flutter test (logic and widgets)

@@ -1,6 +1,6 @@
 # hellofield: the example tool and main contract-test target, written twice
 # against this one manifest: cpp/main.cpp (C++ SDK) and python/hellofield.py
-# (Python SDK). See docs/TOOL-SDK.md.
+# (Python SDK).
 #
 # There's no [[streams]], because this tool doesn't serve any video.
 
@@ -49,7 +49,7 @@ label   = "Reset counter"
 confirm = false
 params  = {}
 
-# Drawn by the dashboard (decision D4: panels are declarative).
+# Drawn by the dashboard (panels are declarative).
 [[ui.panels]]
 id    = "main"
 label = "Hello"

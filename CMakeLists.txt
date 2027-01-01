@@ -37,7 +37,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(GOMPEIFIELD_WERROR "Treat compiler warnings as errors" OFF)
 option(GOMPEIFIELD_SANITIZE "Build with AddressSanitizer and UBSan (GCC/Clang)" OFF)
-option(GOMPEIFIELD_TLS "Serve the control API over HTTPS (OpenSSL, decision D2)" ON)
+option(GOMPEIFIELD_TLS "Serve the control API over HTTPS (OpenSSL)" ON)
 
 include(CTest)
 include(cmake/CompilerWarnings.cmake)

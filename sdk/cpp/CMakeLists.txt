@@ -1,4 +1,4 @@
-# gompeifield-sdk-cpp (docs/TOOL-SDK.md): the tool side of the contract.
+# gompeifield-sdk-cpp: the tool side of the contract.
 #   gompeifield::sdk          what a tool links
 #   gompeifield::sdk_testing  FakeHub, for testing a tool without a real hub
 

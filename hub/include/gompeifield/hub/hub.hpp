@@ -2,7 +2,6 @@
 
 // The running hub: supervises the installed tools and serves the control API
 // (HTTP/JSON + WebSocket), the NT4 server, the recorder and mDNS.
-// See docs/ARCHITECTURE.md.
 
 #include <chrono>
 #include <cstdint>

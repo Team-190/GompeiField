@@ -6,8 +6,7 @@
 
 .DESCRIPTION
     Needs Python on PATH, and Visual Studio's "C++ Clang Compiler for Windows"
-    component; run it from a Developer PowerShell. The rule is in
-    docs/TESTING-AND-CI.md.
+    component; run it from a Developer PowerShell.
     Report: build\windows-coverage\coverage\cpp\index.html
 #>
 $ErrorActionPreference = 'Stop'

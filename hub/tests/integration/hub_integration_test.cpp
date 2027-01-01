@@ -1,5 +1,4 @@
 // End-to-end tests: a real gompeifieldd supervising gf-test-tool processes.
-// See docs/TESTING-AND-CI.md (integration tests).
 
 #include <networktables/IntegerTopic.h>
 #include <networktables/NetworkTableInstance.h>

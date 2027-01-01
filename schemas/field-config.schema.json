@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Team-190/GompeiField/schemas/field-config.schema.json",
   "title": "GompeiField shared field config",
-  "description": "One versioned config served to every tool. See docs/ARCHITECTURE.md (Field config).",
+  "description": "One versioned config served to every tool.",
   "type": "object",
   "required": ["version", "field", "teams"],
   "additionalProperties": false,

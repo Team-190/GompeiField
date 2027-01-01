@@ -1,6 +1,6 @@
 #pragma once
 
-// The hub's TLS certificate (decision D2: HTTPS with a self-signed
+// The hub's TLS certificate (HTTPS with a self-signed
 // certificate per install, fingerprint pinning optional).
 //
 // On first start the hub makes an EC P-256 key and a self-signed certificate

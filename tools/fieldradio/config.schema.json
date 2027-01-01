@@ -29,7 +29,7 @@
       }
     },
     "addresses": {
-      "description": "Last numbers of 10.TE.AM.x. Unconfirmed on real radios (docs/tools/field-radio.md, Addressing).",
+      "description": "Last numbers of 10.TE.AM.x. Unconfirmed on real radios.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

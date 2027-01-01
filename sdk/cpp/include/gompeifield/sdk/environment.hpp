@@ -9,7 +9,7 @@ enum class LogLevel { kDebug, kInfo, kWarn, kError };
 
 const char* toString(LogLevel level);
 
-// What the hub tells a tool through GOMPEIFIELD_* variables (docs/TOOL-SDK.md).
+// What the hub tells a tool through GOMPEIFIELD_* variables.
 struct Environment {
   std::string hubUrl;           // GOMPEIFIELD_HUB_URL, http(s)://host:port
   std::filesystem::path hubCa;  // GOMPEIFIELD_HUB_CA; empty: system trust store

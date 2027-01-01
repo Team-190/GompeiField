@@ -1,6 +1,6 @@
 #pragma once
 
-// Decision D5: reads are open; writes need a dashboard session (field
+// Reads are open; writes need a dashboard session (field
 // password) or, on the tool channel, the tool's per-launch token.
 //
 // The password is stored as PBKDF2-HMAC-SHA256 in <data-dir>/auth.json. With

@@ -1,4 +1,4 @@
-// A tool's declarative panel (decision D4): its widgets on a 4-column grid,
+// A tool's declarative panel: its widgets on a 4-column grid,
 // each bound to one of the tool's NT topics or actions.
 
 import 'dart:math' as math;

@@ -1,9 +1,9 @@
-# GompeiField CI (docs/TESTING-AND-CI.md): lint, then build and test on
+# GompeiField CI: lint, then build and test on
 # Ubuntu 26.04 and Windows. ctest runs everything: unit tests, both SDKs (the
 # Python one needs .venv/, made by scripts/setup-python), the hub integration
 # tests, the hellofield contract tests, and the OpenAPI conformance tests
-# (Linux; tests/conformance). The dashboard (a Flutter app,
-# decision D4) has its own jobs, so the C++ matrix doesn't need Flutter.
+# (Linux; tests/conformance). The dashboard (a Flutter app)
+# has its own jobs, so the C++ matrix doesn't need Flutter.
 # Packaging: the .deb and MSI packages are built, then installed, exercised
 # and removed by the smoke tests in packaging/tests/.
 name: CI
@@ -83,7 +83,7 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
-  # Every line and branch we ship must be run by a test (docs/TESTING-AND-CI.md): C++,
+  # Every line and branch we ship must be run by a test: C++,
   # Python and Dart in one job, because one script checks them together.
   coverage:
     name: coverage

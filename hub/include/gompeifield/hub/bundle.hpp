@@ -1,7 +1,7 @@
 #pragma once
 
 // .gftool tool bundles: a zip with the tool's folder in it, gompeifield-tool.toml
-// at the top (docs/ARCHITECTURE.md, Packaging; docs/TOOL-SDK.md, Bundles).
+// at the top.
 //
 // The hub unpacks a bundle only after checking every entry: names must be
 // relative, portable paths (no "..", no drive letters or backslashes, nothing

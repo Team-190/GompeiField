@@ -1,4 +1,4 @@
-"""GompeiField tool SDK (contract version 1). See docs/TOOL-SDK.md."""
+"""GompeiField tool SDK (contract version 1)."""
 
 from ._environment import Environment, LogLevel
 from ._errors import EXIT_CONFIG_ERROR, EXIT_FAILURE, EXIT_OK, ConfigError, SdkError

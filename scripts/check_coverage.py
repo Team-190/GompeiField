@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails unless the tests ran every line and branch we ship (docs/TESTING-AND-CI.md).
+"""Fails unless the tests ran every line and branch we ship.
 
 scripts/coverage.sh makes the reports and calls this, and scripts/coverage.ps1
 does with --windows, which checks only the code Linux doesn't build. CI's lint
